@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Makine Dağıtım</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:#173b5f;font-family:Arial,sans-serif}
+header{background:#164c73;color:#fff;padding:16px 20px}h1{margin:0;font-size:22px}header p{margin:6px 0 0;color:#d9e9f7}
+main{max-width:1500px;margin:14px auto;padding:0 12px;display:grid;gap:12px}
+.card{background:#fff;border:1px solid #cbd9e7;border-radius:12px;padding:14px;box-shadow:0 2px 10px #173b5f0c}
+h2{font-size:18px;margin:0 0 12px}.settings{display:grid;grid-template-columns:220px 1fr;gap:14px;align-items:start}
+label{font-weight:700}.field{display:block;margin-bottom:6px}
+select,input,button{font:inherit}select,input[type=number]{border:1px solid #b8cadb;border-radius:8px;padding:9px;background:#fff;min-width:0}
+#groupCount{width:100%}.targets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.target{display:flex;flex-direction:column;gap:5px;background:#f4f8fc;border:1px solid #d6e2ee;border-radius:9px;padding:8px;font-size:14px}
+.target input{width:100%}.target small{font-weight:400;color:#627f9e;min-height:16px}
+.machine-list{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.machine{display:grid;grid-template-columns:18px 1fr;gap:6px;align-items:center;border:1px solid #9fb5c9;border-radius:8px;padding:7px;background:#fbfdff}
+.machine input[type=checkbox]{margin:0;width:17px;height:17px}.machine strong{font-size:14px}.machine input[type=number]{grid-column:1/-1;width:100%;padding:7px}
+button{border:0;border-radius:9px;padding:11px 18px;background:#176db0;color:#fff;font-weight:700;cursor:pointer}
+button.secondary{background:#eaf2f9;color:#17486b;border:1px solid #cbd9e7}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.stat{background:#edf5fc;border:1px solid #d6e5f1;padding:9px 12px;border-radius:9px;font-weight:700}
+.result-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}.heading{font-size:15px;font-weight:800;margin:0 0 8px}
+.matrix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:#d5dee7;padding:3px}
+.cell{display:flex;justify-content:space-between;gap:4px;padding:8px 6px;min-height:38px;align-items:center;font-size:14px;color:#111;background:#f1f3f5}
+.cell b{white-space:nowrap}.cell span{font-variant-numeric:tabular-nums}
+.summary{border:1px solid #d5dee7}.row{display:grid;grid-template-columns:75px 100px 80px 1fr;min-height:40px}
+.row>div{padding:9px 7px;border-bottom:1px solid #ffffffa0;border-right:1px solid #ffffffa0;font-size:14px;overflow-wrap:anywhere}
+.row.head{background:#edf2f7!important;font-weight:800}.row.head>div{font-size:13px}
+.error{display:none;color:#a32219;background:#fff0ee;padding:10px;border-radius:8px;margin-top:10px}
+@media(max-width:850px){.settings,.result-layout{grid-template-columns:1fr}.machine-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){header{padding:13px}h1{font-size:19px}main{padding:0 7px}.card{padding:9px}.targets{grid-template-columns:repeat(2,minmax(0,1fr))}.machine-list{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:60px 75px 65px minmax(0,1fr)}.row>div{font-size:12px;padding:7px 4px}.row.head>div{font-size:11px}.cell{font-size:12px;padding:6px 4px}}
+</style>
+</head>
+<body>
+<header><h1>MAKİNE DAĞITIM</h1><p>Grup başına hedefe göre makine dağıtımı</p></header>
+<main>
+<section class="card">
+ <h2>Grup hedefleri</h2>
+ <div class="settings">
+  <div><label class="field" for="groupCount">Grup sayısı</label><select id="groupCount"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option></select></div>
+  <div><label class="field">Her grup için hedef sayı</label><div id="targets" class="targets"></div><p style="font-size:13px;color:#627f9e;margin:8px 0 0">Girilen hedef sayı 45 ile çarpılarak tonaj hedefi hesaplanır. Boş bırakılan gruplar kalan tonaja göre otomatik dengelenir.</p></div>
+ </div>
+</section>
+<section class="card">
+ <h2>Makine tonajları</h2>
+ <div id="machines" class="machine-list"></div>
+ <div class="actions"><button id="allOn" class="secondary" type="button">Tüm makineleri dahil et</button><button id="allOff" class="secondary" type="button">Tüm seçimleri kaldır</button><button id="calculate" type="button">Dağıtımı hesapla</button></div>
+ <div id="error" class="error"></div>
+</section>
+<section class="card">
+ <h2>Dağıtım sonucu</h2><div id="results" class="empty">Tonajları girip dağıtımı hesaplayın.</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:1});
+const machines=Array.from({length:27},(_,i)=>({name:'S'+(i+1),row:Math.floor(i/3),col:i%3}));
+function buildTargets(){
+ const root=$('targets');root.innerHTML='';
+ for(let i=1;i<=6;i++){
+  const box=document.createElement('label');box.className='target';box.textContent='Grup '+i+' hedef sayısı';
+  const input=document.createElement('input');input.type='number';input.min='0';input.step='any';input.id='target'+i;input.placeholder='Otomatik';
+  const note=document.createElement('small');note.id='note'+i;note.textContent='Otomatik hedef';
+  input.addEventListener('input',()=>{note.textContent=input.value===''?'Otomatik hedef':fmt(Number(input.value)*45)+' tonaj';});
+  box.append(input,note);root.append(box);
+ }
+}
+function buildMachines(){
+ const root=$('machines');root.innerHTML='';
+ machines.forEach(m=>{
+  const box=document.createElement('div');box.className='machine';
+  const check=document.createElement('input');check.type='checkbox';check.checked=true;check.id='on-'+m.name;
+  const name=document.createElement('strong');name.textContent=m.name;
+  const ton=document.createElement('input');ton.type='number';ton.min='0';ton.step='any';ton.placeholder='Tonaj';ton.id='ton-'+m.name;
+  box.append(check,name,ton);root.append(box);
+ });
+}
+function getTargets(k,total){
+ const vals=Array.from({length:k},(_,i)=>{const s=$('target'+(i+1)).value.trim();if(!s)return null;const n=Number(s);if(!Number.isFinite(n)||n<0)throw Error((i+1)+'. grup hedefi geçersiz.');return n*45;});
+ const sum=vals.reduce((a,v)=>a+(v??0),0),empty=vals.filter(v=>v===null).length;
+ if(empty===0&&sum>total+0.001)throw Error('Girilen grup hedeflerinin toplamı, toplam makine tonajından büyük.');
+ const auto=empty?Math.max(0,total-sum)/empty:0;
+ return vals.map(v=>v===null?auto:v);
+}
+function distribute(){
+ const err=$('error');err.style.display='none';
+ try{
+  const k=Number($('groupCount').value),active=machines.filter(m=>$('on-'+m.name).checked).map(m=>({...m,ton:Number($('ton-'+m.name).value)||0,entered:$('ton-'+m.name).value.trim()!==''}));
+  if(!active.length)throw Error('Dağıtım için en az bir makine seçin.');
+  const total=active.reduce((s,m)=>s+m.ton,0),goals=getTargets(k,total),count=active.length;
+  let best=null,bestScore=Infinity;
+  for(let attempt=0;attempt<900;attempt++){
+   const groups=Array.from({length:k},()=>[]),sums=Array(k).fill(0);
+   const order=active.slice().sort((a,b)=>b.ton-a.ton || Math.random()-.5);
+   for(const m of order){
+    const options=groups.map((g,i)=>{
+     const tonPenalty=((sums[i]+m.ton-goals[i])/Math.max(1,goals[i]))**2;
+     const countPenalty=((g.length+1-count/k)/(Math.max(1,count/k)))**2*.025;
+     let near=0;
+     for(const other of g){const dr=Math.abs(m.row-other.row),dc=Math.abs(m.col-other.col);near+=1/(1+dr+dc);}
+     return {i,score:tonPenalty+countPenalty-near*.0008+Math.random()*.0002};
+    }).sort((a,b)=>a.score-b.score);
+    const g=options[0].i;groups[g].push(m);sums[g]+=m.ton;
+   }
+   // Küçük yerel değiş tokuşlarla hedefe yaklaş.
+   let changed=true,passes=0;
+   while(changed&&passes++<3){changed=false;
+    for(let a=0;a<k;a++)for(let b=a+1;b<k;b++)for(let x=0;x<groups[a].length;x++)for(let y=0;y<groups[b].length;y++){
+     const ma=groups[a][x],mb=groups[b][y],before=((sums[a]-goals[a])/Math.max(1,goals[a]))**2+((sums[b]-goals[b])/Math.max(1,goals[b]))**2;
+     const after=((sums[a]-ma.ton+mb.ton-goals[a])/Math.max(1,goals[a]))**2+((sums[b]-mb.ton+ma.ton-goals[b])/Math.max(1,goals[b]))**2;
+     if(after+1e-10<before){groups[a][x]=mb;groups[b][y]=ma;sums[a]+=mb.ton-ma.ton;sums[b]+=ma.ton-mb.ton;changed=true;}
+    }
+   }
+   const score=groups.reduce((s,g,i)=>s+((g.reduce((v,m)=>v+m.ton,0)-goals[i])/Math.max(1,goals[i]))**2,0);
+   if(score<bestScore){bestScore=score;best=groups.map(g=>g.slice());}
+  }
+  render(best,goals,total,active.length);
+ }catch(e){err.textContent=e.message;err.style.display='block';}
+}
+function render(groups,goals,total,selected){
+ const root=$('results');root.innerHTML='';
+ const stats=document.createElement('div');stats.className='stats';
+ [['Toplam tonaj',fmt(total)],['Seçili makine',selected],['Grup sayısı',groups.length]].forEach(([a,b])=>{const d=document.createElement('div');d.className='stat';d.textContent=a+': '+b;stats.append(d);});root.append(stats);
+ const layout=document.createElement('div');layout.className='result-layout';
+ const left=document.createElement('div'),right=document.createElement('div');
+ const h1=document.createElement('div');h1.className='heading';h1.textContent='MAKİNE YERLEŞİMİ';left.append(h1);
+ const matrix=document.createElement('div');matrix.className='matrix';
+ const assigned=new Map();groups.forEach((g,i)=>g.forEach(m=>assigned.set(m.name,i)));
+ const colors=['#cce7ff','#ccefdc','#ffe4bd','#eadcff','#ffd8e5','#d8e8eb'];
+ for(let r=0;r<9;r++)for(let c=0;c<3;c++){
+  const m=machines.find(x=>x.row===r&&x.col===c),cell=document.createElement('div');cell.className='cell';
+  if(m&&assigned.has(m.name)){const gi=assigned.get(m.name);cell.style.background=colors[gi%colors.length];const b=document.createElement('b');b.textContent=m.name;const span=document.createElement('span');span.textContent=fmt(Number($('ton-'+m.name).value)||0);cell.append(b,span);}
+  else if(m){cell.style.background='#f1f3f5';cell.innerHTML='<b>'+m.name+'</b><span>Kapalı</span>';}
+  matrix.append(cell);
+ }
+ left.append(matrix);
+ const h2=document.createElement('div');h2.className='heading';h2.textContent='GRUP ÖZETİ';right.append(h2);
+ const table=document.createElement('div');table.className='summary';
+ const head=document.createElement('div');head.className='row head';['Grup','Tonaj','Hedef','Makine sayısı'].forEach(t=>{const d=document.createElement('div');d.textContent=t;head.append(d);});table.append(head);
+ groups.forEach((g,i)=>{const sum=g.reduce((s,m)=>s+m.ton,0),row=document.createElement('div');row.className='row';row.style.background=colors[i%colors.length];[(''+(i+1)+'. Grup'),fmt(sum),fmt(goals[i]),g.length+' / '+g.map(m=>m.name).join(', ')].forEach(t=>{const d=document.createElement('div');d.textContent=t;row.append(d);});table.append(row);});
+ right.append(table);layout.append(left,right);root.append(layout);
+}
+$('groupCount').addEventListener('change',()=>{for(let i=1;i<=6;i++)$('target'+i).parentElement.style.display=i<=Number($('groupCount').value)?'flex':'none';});
+$('allOn').onclick=()=>machines.forEach(m=>$('on-'+m.name).checked=true);
+$('allOff').onclick=()=>machines.forEach(m=>$('on-'+m.name).checked=false);
+$('calculate').onclick=distribute;
+buildTargets();buildMachines();$('groupCount').dispatchEvent(new Event('change'));
+</script>
+</body></html>
