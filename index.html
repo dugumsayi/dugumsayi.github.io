@@ -2282,7 +2282,7 @@ async function kulGrupYukle() {
 let atKip = "tum", atYon = "son";
 const kayitKapsamda = dk => {
   const [t, vn0] = String(dk).split("|"), vn = Number(vn0);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(t || "") || !Number.isFinite(vn)) return false;
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(t || "") || !Number.isFinite(vn)) return false;
   if (atKip === "tum") return true;
   if (atKip === "dongu") {
     const [baslangic, bitis] = donguAralik();
