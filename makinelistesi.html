@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Makine Dağıtım | Akıllı Planlama</title>
+<html lang="tr"><head><meta charset="utf-8"><link rel="preconnect" href="https://pgaqufqkxptoxrgtlrxv.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><meta name="viewport" content="width=device-width,initial-scale=1"><title>Makine Dağıtım | Akıllı Planlama</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:#173b5f;font-family:Arial,Helvetica,sans-serif}header{background:#fff;padding:12px 16px;box-shadow:0 2px 10px #173b5f12;position:sticky;top:0;z-index:5}h1{font-size:19px;margin:0 0 4px;font-weight:800;letter-spacing:.5px}nav{display:flex;gap:10px;flex-wrap:wrap}.tab{border:1px solid #cfe0f3;background:#edf5ff;color:#124c7c;border-radius:10px;padding:11px 18px;font-size:15px;font-weight:700;cursor:pointer}.tab.active{background:#176db0;color:#fff;border-color:#176db0}#hint{font-size:13px;color:#627f9e;margin-top:8px}main{padding:10px;height:calc(100vh - 112px);display:flex;gap:10px;align-items:stretch}main iframe{flex:1 1 auto;min-width:0}iframe{width:100%;height:100%;border:0;background:#fff;border-radius:10px;box-shadow:0 2px 12px #173b5f12}@media(max-width:600px){header{padding:10px}h1{font-size:17px}.tab{flex:1;padding:10px 8px;font-size:13px}main{padding:6px;height:calc(100vh - 115px)}}
 #admBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
 #admDurum{font-size:13px;color:#627f9e}#admDurum.hata{color:#b42318}#admDurum.ok{color:#0a7a3d}
@@ -51,6 +51,8 @@ header{border-bottom:1px solid #e5edf5}
 #admBtn:hover,#admTemizle:hover,#admKilit:hover,#admKural:hover{transform:translateY(-1px);box-shadow:0 4px 12px #173b5f18}
 #gizliKutu{margin:clamp(28px,7vh,70px) auto}
 @media(min-width:1001px){body{height:100vh;display:flex;flex-direction:column}main{max-width:1900px;width:100%;margin:0 auto;padding:10px 14px;flex:1 1 auto;height:auto;min-height:0}}
+#anaKap{position:relative}#yukle{position:absolute;inset:10px;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;border-radius:10px;color:#627f9e;font-size:15px;font-weight:700}#yukle[hidden]{display:none}#yukle i{width:38px;height:38px;border-radius:50%;border:4px solid #dbe8f5;border-top-color:#176db0;animation:don .8s linear infinite}@keyframes don{to{transform:rotate(360deg)}}
+@media(max-width:1000px){#yukle{min-height:60vh;inset:6px}}
 </style></head><body>
 <header><h1>MAKİNE DAĞITIM</h1><div id="hint">Akıllı tonaj dengeleme, makine yakınlığı ve yönetici kontrollü dağıtım ekranı.</div>
 <div id="admBar"><button id="admBtn" type="button">Yönetici girişi</button><button id="admTemizle" type="button" hidden>Tonajları sil</button><button id="admKilit" type="button" hidden>🔒 Tüm değerleri kilitle</button><button id="admKural" type="button" hidden>⚙ Kural ayarları</button><span id="kilitRozet" hidden>🔒 Değerler kilitli</span><span id="admDurum">Yükleniyor…</span></div></header>
@@ -60,7 +62,7 @@ header{border-bottom:1px solid #e5edf5}
 <div id="admMesaj"></div>
 <div class="sat"><button type="button" id="admIptal">Vazgeç</button><button type="button" id="admGiris" class="ana">Giriş yap</button></div></div></div>
 <div id="gizliKutu" hidden><h2>🔒 Bu sayfa gizli</h2><p>Makine listesi şu anda yönetici tarafından görüntülemeye kapatıldı. Yönetici iseniz yukarıdaki “Yönetici girişi” ile giriş yapın.</p></div>
-<main id="anaKap"><iframe id="app" title="Makine dağıtım uygulaması"></iframe><aside id="krPanel" hidden><div id="krKutu"><h2><span>Kural ayarları</span><button type="button" id="krKapat" aria-label="Paneli kapat">✕</button></h2><p class="alt">Tonaj Dengesi modunda dağıtım bu kurallara göre yapılır. Seçtikçe sonuç hemen değişir, otomatik kaydedilir ve tüm kullanıcılar için geçerli olur.</p>
+<main id="anaKap"><div id="yukle" role="status"><i></i><span>Makine listesi yükleniyor…</span></div><iframe id="app" title="Makine dağıtım uygulaması"></iframe><aside id="krPanel" hidden><div id="krKutu"><h2><span>Kural ayarları</span><button type="button" id="krKapat" aria-label="Paneli kapat">✕</button></h2><p class="alt">Tonaj Dengesi modunda dağıtım bu kurallara göre yapılır. Seçtikçe sonuç hemen değişir, otomatik kaydedilir ve tüm kullanıcılar için geçerli olur.</p>
 <div class="kr"><span><b>Dikey art arda en fazla</b><small>Aynı grupta alt alta makine sayısı</small></span><input type="number" id="krDikey" min="1" max="9"></div>
 <div class="kr"><span><b>Yatay art arda en fazla</b><small>Aynı grupta yan yana makine sayısı</small></span><input type="number" id="krYatay" min="1" max="3"></div>
 <div class="kr"><span><b>Çapraz art arda en fazla</b><small>Aynı grupta çapraz makine sayısı</small></span><input type="number" id="krCapraz" min="1" max="3"></div>
@@ -282,7 +284,7 @@ function showApp(i){var h=apps[0],k=window.__kural||{};h=h.replace('</head>','<s
     durum(yeni ? "Tüm değerler kilitlendi ve sunucuya kaydedildi." : "Kilit açıldı; değerler yeniden düzenlenebilir.", "ok");
   }
   $("admKilit").onclick = () => kilitDegistir(!kilit);
-  $("app").addEventListener("load", kilitUygula);   // uygulama her yeniden yüklendiğinde kilit tekrar uygulanır
+  $("app").addEventListener("load", () => { if ($("app").srcdoc) $("yukle").hidden = true; kilitUygula(); }); setTimeout(() => { $("yukle").hidden = true; }, 20000);   // uygulama her yeniden yüklendiğinde kilit tekrar uygulanır
 
 
   // ===== Kural ayarları paneli (seçtikçe uygulanır ve otomatik kaydedilir) =====
