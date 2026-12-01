@@ -2451,7 +2451,13 @@ function tonajPanelCiz(kap, R) {
     const zamanSatir = (liste, grupMu) => {
       const tr = el("tr", "tn-detay"), td = el("td"); td.colSpan = 6;
       const gun = {};
-      liste.forEach(x => Object.entries(kapDet(x.k)).forEach(([dk, v]) => { (gun[dk] = gun[dk] || []).push([x.k, v]); }));
+      liste.forEach(x => Object.entries(kapDet(x.k)).forEach(([dk, v]) => {
+        const [t, vn] = dk.split("|");
+        // Vardiya döngüsünde detay listesi de aynı başlangıç/bitiş sınırına uymalı.
+        // Böylece döngü başlamadan önceki 5, 8, 14 Kasım kayıtları görünmez.
+        if (atKip === "dongu" && !donguIcinde(t, Number(vn))) return;
+        (gun[dk] = gun[dk] || []).push([x.k, v]);
+      }));
       const anah = Object.keys(gun).sort().reverse();
       if (!gecmisMap) td.append(el("div", "", "Yükleniyor…"));
       else if (!anah.length) td.append(el("div", "", "Bu makine için geçmişte yazılmış sayı yok."));
