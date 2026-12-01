@@ -2277,27 +2277,11 @@ async function kulGrupYukle() {
     kulGrup = m; pGrupDoldur(); renderShared();
   } catch (e) { /* grup-alani.sql çalıştırılmadıysa grup alanı boş kalır, diğer hesaplar etkilenmez */ }
 }
-// Geçmiş kayıtlarının tarih/vardiya kapsamını tek noktadan uygula.
-// Böylece tablo toplamı, başka grup sayısı ve açılır geçmiş listesi aynı filtreyi kullanır.
-let atKip = "tum", atYon = "son";
-const kayitKapsamda = dk => {
-  const [t, vn0] = dk.split("|"), vn = Number(vn0);
-  if (atKip === "tum") return true;
-  if (atKip === "dongu") return donguIcinde(t, vn);
-  return t === secili && (atKip === "gun" || vn === gv);
-};
-// Gün|vardiya -> seçili kullanıcı kapsamı VE seçili tarih/vardiya aralığındaki toplam
-const kapDet = k => {
-  const o = {};
-  Object.entries(gecmisDetay[k] || {}).forEach(([dk, u]) => {
-    if (!kayitKapsamda(dk)) return;
-    Object.entries(u).forEach(([uid, v]) => {
-      if (kapsamMi(uid)) o[dk] = (o[dk] || 0) + v;
-    });
-  });
-  return o;
-};
+// Gün|vardiya -> toplam; seçili kapsamdaki kullanıcıların sayıları (gecmisDetay: makine -> gün|vno -> user_id -> toplam)
+const kapDet = k => { const o = {}; Object.entries(gecmisDetay[k] || {}).forEach(([dk, u]) => Object.entries(u).forEach(([uid, v]) => { if (kapsamMi(uid)) o[dk] = (o[dk] || 0) + v; })); return o; };
 // Benim bugüne kadar yazdığım TÜM sayılar (tüm tarih ve vardiyalar), makine bazında toplam
+let gecmisMap = null, gecmisDetay = {}, gecmisZaman = 0, gecmisYukleniyor = false, gecmisKip = null;   // gecmisKip: kullanıcı id'si (kişisel) veya "tum" (çıkış yapılmışken herkesin toplamı)
+let atKip = "tum", atYon = "son";   
 const gunKaydir = (t, n) => new Date(new Date(t + "T12:00:00Z").getTime() + n * 86400000).toISOString().slice(0, 10);
 // Vardiya döngüsü: ilk sayı günü (08:00–16:00 vardiyası) → son sayı günü (08:00–16:00 vardiyası, dahil). Aradaki tatil günleri sayılmaz.
 const DONGULER = [["2026-11-01", "2026-11-18"], ["2026-11-21", "2026-12-12"]];   // bilinen dönemler (başlangıç, bitiş)
@@ -2412,7 +2396,10 @@ function tonajPanelCiz(kap, R) {
       let toplam = 0;
       Object.entries(detay).forEach(([dk, kullanicilar]) => {
         const [t, vn] = dk.split("|");
-        if (!kayitKapsamda(dk)) return;
+        const aralikta = atKip === "tum" ||
+          (atKip === "dongu" ? donguIcinde(t, Number(vn)) :
+            (t === secili && (atKip === "gun" || Number(vn) === gv)));
+        if (!aralikta) return;
         Object.entries(kullanicilar).forEach(([uid, sayi]) => {
           const kullaniciGrubu = Number(grupOf(uid) || 0);
           if (kapsamMi(uid) && kullaniciGrubu > 0 && kullaniciGrubu !== Number(x.grup)) toplam += sayi;
@@ -2465,6 +2452,10 @@ function tonajPanelCiz(kap, R) {
       const tr = el("tr", "tn-detay"), td = el("td"); td.colSpan = 6;
       const gun = {};
       liste.forEach(x => Object.entries(kapDet(x.k)).forEach(([dk, v]) => {
+        const [t, vn] = dk.split("|");
+        // Vardiya döngüsünde detay listesi de aynı başlangıç/bitiş sınırına uymalı.
+        // Böylece döngü başlamadan önceki 5, 8, 14 Kasım kayıtları görünmez.
+        if (atKip === "dongu" && !donguIcinde(t, Number(vn))) return;
         (gun[dk] = gun[dk] || []).push([x.k, v]);
       }));
       const anah = Object.keys(gun).sort().reverse();
