@@ -2281,16 +2281,10 @@ async function kulGrupYukle() {
 // Böylece tablo toplamı, başka grup sayısı ve açılır geçmiş listesi aynı filtreyi kullanır.
 let atKip = "tum", atYon = "son";
 const kayitKapsamda = dk => {
-  const [t, vn0] = String(dk).split("|"), vn = Number(vn0);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(t || "") || !Number.isFinite(vn)) return false;
+  const [t, vn0] = dk.split("|"), vn = Number(vn0);
   if (atKip === "tum") return true;
-  if (atKip === "dongu") {
-    const [baslangic, bitis] = donguAralik();
-    // İlk gün yalnızca 08:00–16:00 (vardiya 1); son gün de yalnızca vardiya 1 dahil.
-    return (t > baslangic || (t === baslangic && vn >= 1)) &&
-           (t < bitis || (t === bitis && vn <= 1));
-  }
-  return t === secili && (atKip === "gun" || (atKip === "vardiya" && vn === gv));
+  if (atKip === "dongu") return donguIcinde(t, vn);
+  return t === secili && (atKip === "gun" || vn === gv);
 };
 // Gün|vardiya -> seçili kullanıcı kapsamı VE seçili tarih/vardiya aralığındaki toplam
 const kapDet = k => {
@@ -2398,10 +2392,16 @@ function tonajPanelCiz(kap, R) {
     gecmisYukle();
     // Hesaplama yöntemi: tum = tüm geçmiş, gun = seçili tarih (tüm vardiyalar), vardiya = seçili tarih + görüntülenen vardiya
     const at = x => {
-      // Tarih filtresi seçiliyken geçmiş verisi yüklenmemişse tüm zamanların x.a değerini gösterme.
-      if (!gecmisMap) return atKip === "tum" ? x.a : 0;
+      if (!gecmisMap) return x.a;
       const kd = kapDet(x.k);
-      return Object.values(kd).reduce((p, v) => p + v, 0);
+      if (atKip === "tum") return Object.values(kd).reduce((p, v) => p + v, 0);
+      let top = 0;
+      Object.entries(kd).forEach(([dk, v]) => {
+        const [t, vn] = dk.split("|");
+        if (atKip === "dongu") { if (donguIcinde(t, Number(vn))) top += v; }
+        else if (t === secili && (atKip === "gun" || Number(vn) === gv)) top += v;
+      });
+      return top;
     };
     if (atKip !== "dongu") kalanGun = 0;
     // Makinenin kendi grubundan farklı bir gruba kayıtlı kullanıcıların attığı sayı.
@@ -2411,6 +2411,7 @@ function tonajPanelCiz(kap, R) {
       const detay = gecmisDetay[x.k] || {};
       let toplam = 0;
       Object.entries(detay).forEach(([dk, kullanicilar]) => {
+        const [t, vn] = dk.split("|");
         if (!kayitKapsamda(dk)) return;
         Object.entries(kullanicilar).forEach(([uid, sayi]) => {
           const kullaniciGrubu = Number(grupOf(uid) || 0);
@@ -2464,8 +2465,6 @@ function tonajPanelCiz(kap, R) {
       const tr = el("tr", "tn-detay"), td = el("td"); td.colSpan = 6;
       const gun = {};
       liste.forEach(x => Object.entries(kapDet(x.k)).forEach(([dk, v]) => {
-        // Son güvenlik filtresi: her grubun/makinenin açılır geçmişi seçili kapsamı aşamaz.
-        if (!kayitKapsamda(dk)) return;
         (gun[dk] = gun[dk] || []).push([x.k, v]);
       }));
       const anah = Object.keys(gun).sort().reverse();
