@@ -2443,7 +2443,19 @@ function tonajPanelCiz(kap, R) {
       tI.onchange = () => { lsSet("tatilGunleriV1", tI.value.split(/[\s,;]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x))); renderShared(); };
       const tatSatir = el("div", "tn-not"); tatSatir.style.marginTop = "6px";
       tatSatir.append("Ek tatil günleri (hafta sonu zaten sayılmaz):", tI);
-      kipBar.append("  → " + fmtG(b) + " (08:00–16:00 vardiyası) – " + fmtG(e) + " (08:00–16:00 vardiyası) · " + gun + " gün · çalışma günü: " + cg.length + " · kalan çalışma günü (seçili günden itibaren): " + kg.length, hazir, satir, tatSatir);
+      // Mevcut döngü bittikten sonraki gün yeni vardiya döngüsünün başlangıcıdır.
+      const yeniDongu = gunKaydir(e, 1);
+      const bugunYerel = new Date();
+      const bugunISO = bugunYerel.getFullYear() + "-" + String(bugunYerel.getMonth() + 1).padStart(2, "0") + "-" + String(bugunYerel.getDate()).padStart(2, "0");
+      const yeniBasTarih = new Date(yeniDongu + "T12:00:00");
+      const bugunTarih = new Date(bugunISO + "T12:00:00");
+      const yeniyeKalan = Math.max(0, Math.ceil((yeniBasTarih - bugunTarih) / 86400000));
+      const yeniDonguBilgi = el("div", "tn-say");
+      yeniDonguBilgi.style.cssText = "margin-top:7px;padding:7px 10px;border-radius:7px;background:var(--bg);border:1px solid var(--line);font-weight:700";
+      yeniDonguBilgi.textContent = yeniyeKalan > 0
+        ? "⏳ Yeni vardiya döngüsüne " + yeniyeKalan + " gün kaldı · Başlangıç: " + fmtG(yeniDongu) + " saat 08:00"
+        : "🔄 Yeni vardiya döngüsü bugün başlıyor · " + fmtG(yeniDongu) + " saat 08:00";
+      kipBar.append("  → " + fmtG(b) + " (08:00–16:00 vardiyası) – " + fmtG(e) + " (08:00–16:00 vardiyası) · " + gun + " gün · çalışma günü: " + cg.length + " · kalan çalışma günü (seçili günden itibaren): " + kg.length, hazir, satir, tatSatir, yeniDonguBilgi);
     } else if (atKip !== "tum") kipBar.append("  → " + new Date(secili + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" }) + (atKip === "vardiya" ? " · " + (VNO_AD[gv] || "?") : ""));
     gd.append(kipBar);
     const tarihTR = t => new Date(t + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "short" });
