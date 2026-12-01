@@ -2296,7 +2296,7 @@ const donguAralik = () => {
 };
 const donguAyarla = (b, e) => { donguB = b; donguE = e; lsSet("donguAralikV2", [b, e]); };
 // (tarih, vardiya no) döngü aralığında mı? İlk gün 08:00 vardiyasından başlar, son gün 08:00–16:00 vardiyasında biter.
-const donguIcinde = (t, n) => { const [b, e] = donguAralik(); return (t > b || (t === b && n >= 1)) && (t < e || (t === e && n <= 1)); };
+const donguIcinde = (t, n) => { const [b, e] = donguAralik(); return (t > b || (t === b && n >= 1)) && (t < e || (t === e && n === 0)); };
 const gecmisAcik = new Set();   // açık bırakılan "ne zaman yazılmış" satırları
 async function gecmisYukle(zorla) {
   if (!sb || !navigator.onLine || gecmisYukleniyor) return;
