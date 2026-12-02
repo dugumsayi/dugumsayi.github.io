@@ -1222,6 +1222,31 @@ html.hz-kilit .sohbet-panel {
 .ab-modal-card .ab-giris button{grid-column:1/-1 !important;display:block !important;width:100% !important;min-height:42px !important;height:auto !important;margin:4px 0 0 !important;white-space:normal !important;line-height:1.25 !important}
 .ab-modal-card .ab-giris .ab-mini{grid-column:1/-1 !important;margin:0 !important;color:#c1ccdc !important;font-size:11px !important}
 
+
+/* ===== Kişisel giriş tablosu: Excel benzeri A/B görünümü ===== */
+#mineTbl.mine-grid{width:100%;table-layout:fixed;min-width:0}
+#mineTbl.mine-grid th{height:36px;text-align:center;padding:0 8px}
+#mineTbl.mine-grid th:nth-child(1){width:24%;text-align:left}
+#mineTbl.mine-grid th:nth-child(2),#mineTbl.mine-grid th:nth-child(3){width:12%}
+#mineTbl.mine-grid th:nth-child(4){width:14%}
+#mineTbl.mine-grid th:nth-child(5){width:38%}
+#mineTbl.mine-grid td{height:40px}
+#mineTbl.mine-grid td.m{min-width:0;width:24%}
+#mineTbl.mine-grid td.m input{font-size:15px;text-align:left;padding:0 9px}
+#mineTbl.mine-grid td.t{text-align:center;padding:0 5px;font-variant-numeric:tabular-nums}
+#mineTbl.mine-grid td.sy{min-width:0;width:38%}
+#mineTbl.mine-grid tfoot td{height:38px}
+@media(max-width:600px){
+  #mineTbl.mine-grid th{font-size:11px;padding:0 3px;letter-spacing:0}
+  #mineTbl.mine-grid th:nth-child(1){width:23%}
+  #mineTbl.mine-grid th:nth-child(2),#mineTbl.mine-grid th:nth-child(3){width:12%}
+  #mineTbl.mine-grid th:nth-child(4){width:15%}
+  #mineTbl.mine-grid th:nth-child(5){width:38%}
+  #mineTbl.mine-grid td{font-size:13px}
+  #mineTbl.mine-grid td.m input{font-size:13px;padding:0 4px}
+  #mineTbl.mine-grid td.t{font-size:13px;padding:0 2px}
+}
+
 </style>
 </head>
 <body>
@@ -1509,7 +1534,7 @@ html.hz-kilit .sohbet-panel {
   <div id="hedefKutu" class="hedef-kutu hide"><div class="sec-head" id="hedefHead"><h3>Hedef takibi</h3></div></div>
   <div class="bar"><button id="satirBtn" type="button" class="alt sm">+ Satır ekle</button><button id="satirSilBtn" type="button" class="alt sm">− Satır sil</button><button id="sayiSil" type="button" class="red sm">Sayıları sil (makine adları kalır)</button></div>
   <p id="gonderNot" class="mut hide">✓ Tablonuzu resim olarak kaydettiniz; bu vardiyanın tablosu donduruldu. Artık hiçbir değişiklik yapılamaz.</p>
-  <div class="scroll"><table id="mineTbl"><thead><tr><th>MAKİNE</th><th>TOPLAM</th><th>SAYI EKLE</th></tr></thead><tbody id="mine"></tbody><tfoot><tr class="tot"><td>TOPLAM</td><td id="mineToplam">0</td><td></td></tr></tfoot></table></div>
+  <div class="scroll"><table id="mineTbl" class="mine-grid"><thead><tr><th>MAKİNE</th><th>A</th><th>B</th><th>TOPLAM</th><th>SAYI EKLE</th></tr></thead><tbody id="mine"></tbody><tfoot><tr class="tot"><td>TOPLAM</td><td id="mineAToplam">0</td><td id="mineBToplam">0</td><td id="mineToplam">0</td><td></td></tr></tfoot></table></div>
 </div>
 
 <section class="panel" id="gunPanel">
@@ -1608,7 +1633,7 @@ const sifreHazirla = p => p.length >= 6 ? p : p + "#Mkn24".slice(0, 6 - p.length
 var SAAT_FARK = 0;                                   // sunucu saati − cihaz saati (ms)
 function simdiMs() { return Date.now() + SAAT_FARK; }
 const todayStr = () => new Date(simdiMs()).toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
-let N = N0, sb, me = null, rows = [], myInputs = [], myTot = [], myTr = [], timer = null;
+let N = N0, sb, me = null, rows = [], myInputs = [], myTot = [], myA = [], myB = [], myTr = [], timer = null;
 const OTO_MS = 700, otoTimer = {}, kirli = {}; let kayitZinciri = Promise.resolve();
 let bugun = todayStr(), secili = bugun;
 // Vardiya tabloları: her vardiya (00-08, 08-16, 16-24) için ayrı tablo (sayilar.vno = 0, 1, 2) — vardiya-tablo.sql gerekir
@@ -1884,7 +1909,7 @@ function vnoCiz() {
 }
 
 function buildMine() {
-  const body = $("mine"); body.textContent = ""; myInputs = []; myTot = []; myTr = [];
+  const body = $("mine"); body.textContent = ""; myInputs = []; myTot = []; myA = []; myB = []; myTr = [];
   for (let r = 0; r < N; r++) satirEkle(r);
   if (me) lsSet(N_KEY + ":" + myId() + ":" + girT() + ":" + gv, N);
 }
@@ -1905,9 +1930,10 @@ function satirEkle(r) {
   };
   iAd.onchange = () => { clearTimeout(otoTimer[r]); save(r).then(() => tabloDoluKontrol()); };
   tdM.append(iAd); tr.append(tdM);
-  // TOPLAM
-  const tt = el("td", "t", "0"); tr.append(tt); myTot.push(tt);
-  // SAYI: 1 girildiğinde A/B giriş alanları açılır; diğer sayılar normal toplam olarak eklenir.
+  // A / B / TOPLAM sütunları: A-B yalnızca A/B modunda gösterilir; normal girişler aynen toplamda kalır.
+  const ta = el("td", "t", "—"), tb = el("td", "t", "—"), tt = el("td", "t", "0");
+  tr.append(ta, tb, tt); myA.push(ta); myB.push(tb); myTot.push(tt);
+  // SAYI: normal sayı girişi ve mevcut A/B giriş penceresi aynı şekilde çalışır.
   const tdS = el("td", "sy"), syControls = el("div", "sy-controls"), iSayi = el("input"), btn = el("button", "ekle", "+"), btnABAc = el("button", "ab-toggle", "A/B");
   iSayi.type = "text"; iSayi.inputMode = "decimal"; iSayi.placeholder = "Sayı yaz";
   btn.type = "button"; btn.title = "Toplama ekle";
@@ -1969,7 +1995,7 @@ function satirEkle(r) {
     const row = myRow(); if (!row) { msg("Satır henüz hazır değil, birkaç saniye sonra tekrar deneyin."); return; }
     const hedef = abModu(row) ? "n3" : "n1";
     row[hedef] = Math.round((num(row[hedef]) + v) * 1e6) / 1e6;
-    iSayi.value = ""; tt.textContent = fmt(rsum(row)); mineToplamGuncelle(); renderShared();
+    iSayi.value = ""; ta.textContent = row.n2 != null ? fmt(num(row.n1)) : "—"; tb.textContent = row.n2 != null ? fmt(num(row.n2)) : "—"; tt.textContent = fmt(rsum(row)); mineToplamGuncelle(); renderShared();
     kirli[r] = true; clearTimeout(otoTimer[r]); save(r).then(() => tabloDoluKontrol());
   };
   const abKaydet = () => {
@@ -1985,7 +2011,7 @@ function satirEkle(r) {
       row.n1=Math.round((num(row.n1)+av)*1e6)/1e6;
       row.n2=Math.round((num(row.n2)+bv)*1e6)/1e6;
     }
-    tt.textContent=fmt(rsum(row)); mineToplamGuncelle(); renderShared();
+    ta.textContent=fmt(num(row.n1)); tb.textContent=fmt(num(row.n2)); tt.textContent=fmt(rsum(row)); mineToplamGuncelle(); renderShared();
     kirli[r]=true; clearTimeout(otoTimer[r]);
     save(r).then(()=>tabloDoluKontrol()).then(() => {
       const mesaj = abDuzeltmeModu ? "A/B sayıları düzeltildi." : "Girilen sayılar mevcut toplama eklendi.";
@@ -2041,12 +2067,12 @@ async function tabloDoluKontrol(zorla) {
   try {
     const { error } = await sb.from("sayilar").upsert([{ satir: r, tarih: girT(), vno: gv, kullanici: userName() }], { onConflict: "user_id,tarih,vno,satir", ignoreDuplicates: true });
     if (error) {
-      N--; myTr.pop().remove(); myInputs.pop(); myTot.pop();
+      N--; myTr.pop().remove(); myInputs.pop(); myTot.pop(); myA.pop(); myB.pop();
       msg("Yeni satır eklenemedi: " + error.message +
         (/check|constraint|violates|policy|row-level/i.test(error.message) ? " — Supabase'de satir-ekle.sql çalıştırılmalı (satir sınırı/izin)." : ""));
     } else { await load(); msg("Tablo doldu, yeni satır eklendi."); }
   } catch (e) {
-    N--; myTr.pop().remove(); myInputs.pop(); myTot.pop();
+    N--; myTr.pop().remove(); myInputs.pop(); myTot.pop(); myA.pop(); myB.pop();
     msg("Yeni satır eklenemedi: " + (e && e.message ? e.message : e));
   }
   satirEkleniyor = false;
@@ -2081,7 +2107,7 @@ async function satirSil() {
     const { error } = await sb.from("sayilar").delete().eq("user_id", myId()).eq("tarih", girT()).eq("vno", gv).eq("satir", r);
     if (error) { msg("Satır silinemedi: " + error.message + " — Supabase'de satir-sil.sql çalıştırılmalı (silme izni)."); }
     else {
-      N--; myTr.pop().remove(); myInputs.pop(); myTot.pop();
+      N--; myTr.pop().remove(); myInputs.pop(); myTot.pop(); myA.pop(); myB.pop();
       rows = rows.filter(x => !(x.user_id === myId() && x.satir === r));
       await load(); msg("Son satır silindi.");
     }
@@ -2129,15 +2155,27 @@ $("mine").addEventListener("focusout", e => { if (!$("mine").contains(e.relatedT
 // Giriş tablosunun altındaki genel toplam (tüm satırların toplamı)
 function mineToplamGuncelle() {
   const el0 = document.getElementById("mineToplam"); if (!el0) return;
-  let t = 0;
-  try { rows.forEach(x => { if (x.user_id === myId() && x.satir < N) t += rsum(x); }); } catch (e) {}
+  let t = 0, a = 0, b = 0;
+  try {
+    rows.forEach(x => {
+      if (x.user_id === myId() && x.satir < N) {
+        t += rsum(x);
+        if (x.n2 != null) { a += num(x.n1); b += num(x.n2); }
+      }
+    });
+  } catch (e) {}
   el0.textContent = fmt(Math.round(t * 1e6) / 1e6);
+  const ea = document.getElementById("mineAToplam"), eb = document.getElementById("mineBToplam");
+  if (ea) ea.textContent = fmt(Math.round(a * 1e6) / 1e6);
+  if (eb) eb.textContent = fmt(Math.round(b * 1e6) / 1e6);
 }
 function fillMine() {
   for (let r = 0; r < N; r++) {
     const row = rows.find(x => x.user_id === myId() && x.satir === r); if (!row) continue;
     const f = myInputs[r];
     if (document.activeElement !== f[0]) f[0].value = row.name || ""; else row.name = f[0].value;
+    myA[r].textContent = row.n2 != null ? fmt(num(row.n1)) : "—";
+    myB[r].textContent = row.n2 != null ? fmt(num(row.n2)) : "—";
     myTot[r].textContent = fmt(rsum(row));
     const pair=myInputs[r]; if(pair && pair.ab){ const [panel,a,b]=pair.ab; if(row.n2!=null){ panel.classList.add("acik"); if(document.activeElement!==a) a.value=show(row.n1); if(document.activeElement!==b) b.value=show(row.n2); } }
   }
