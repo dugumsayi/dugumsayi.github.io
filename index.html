@@ -1223,6 +1223,12 @@ html.hz-kilit .sohbet-panel {
 .ab-modal-card .ab-giris .ab-mini{grid-column:1/-1 !important;margin:0 !important;color:#c1ccdc !important;font-size:11px !important}
 
 
+
+/* SAYI EKLE: tek butonla A/B giriş penceresini aç */
+#mineTbl td.sy .sy-controls{display:block;width:100%;min-width:0}
+#mineTbl td.sy button.ekle{display:block;width:100%;min-width:0;height:34px;margin:0;padding:0 6px;font-size:12px;font-weight:700;white-space:nowrap}
+#app td.sy>.ab-giris .ab-live-total{grid-column:1/-1;padding:10px 8px;border:1px solid var(--blue);border-radius:7px;background:var(--bg);font-size:14px;font-weight:750;text-align:center;font-variant-numeric:tabular-nums}
+
 /* ===== Kişisel giriş tablosu: Excel benzeri A/B görünümü ===== */
 #mineTbl.mine-grid{width:100%;table-layout:fixed;min-width:0}
 #mineTbl.mine-grid th{height:36px;text-align:center;padding:0 8px}
@@ -1934,15 +1940,15 @@ function satirEkle(r) {
   const ta = el("td", "t", "—"), tb = el("td", "t", "—"), tt = el("td", "t", "0");
   tr.append(ta, tb, tt); myA.push(ta); myB.push(tb); myTot.push(tt);
   // SAYI: normal sayı girişi ve mevcut A/B giriş penceresi aynı şekilde çalışır.
-  const tdS = el("td", "sy"), syControls = el("div", "sy-controls"), iSayi = el("input"), btn = el("button", "ekle", "+"), btnABAc = el("button", "ab-toggle", "A/B");
-  iSayi.type = "text"; iSayi.inputMode = "decimal"; iSayi.placeholder = "Sayı yaz";
-  btn.type = "button"; btn.title = "Toplama ekle";
-  btnABAc.type = "button"; btnABAc.title = "A ve B sayılarını ayrı girmek için";
-  syControls.append(iSayi,btn,btnABAc); tdS.append(syControls);
+  const tdS = el("td", "sy"), syControls = el("div", "sy-controls"), iSayi = el("input"), btnABAc = el("button", "ekle", "SAYI EKLE");
+  // Gizli alan, mevcut hızlı giriş/klavye kısayollarıyla geriye dönük uyumluluk için korunur.
+  iSayi.type = "text"; iSayi.inputMode = "decimal"; iSayi.placeholder = ""; iSayi.style.display = "none";
+  btnABAc.type = "button"; btnABAc.title = "A ve B taraflarına sayı girişi";
+  syControls.append(iSayi,btnABAc); tdS.append(syControls);
   const ab = el("div", "ab-giris"), labA = el("label", "", "A tarafı"), labB = el("label", "", "B tarafı");
-  const iA = el("input"), iB = el("input"), btnAB = el("button", "", "Girilen sayıları toplama ekle"), btnABDuzelt = el("button", "alt", "Yanlış sayıyı düzelt"), abInfo = el("div", "ab-mini", "A ve B değerleri ayrı ayrı saklanır.");
+  const iA = el("input"), iB = el("input"), abCanliToplam = el("div", "ab-live-total", "GİRİLEN TOPLAM: 0"), btnAB = el("button", "", "Girilen sayıları toplama ekle"), btnABDuzelt = el("button", "alt", "Yanlış sayıyı düzelt"), abInfo = el("div", "ab-mini", "A ve B değerleri ayrı ayrı saklanır.");
   [iA,iB].forEach(x => { x.type="number"; x.min="0"; x.step="any"; x.inputMode="decimal"; });
-  iA.placeholder="A sayısı"; iB.placeholder="B sayısı"; labA.append(iA); labB.append(iB); btnAB.type="button"; btnABDuzelt.type="button"; ab.append(labA,labB,btnAB,btnABDuzelt,abInfo); tr.append(tdS);
+  iA.placeholder="A sayısı"; iB.placeholder="B sayısı"; labA.append(iA); labB.append(iB); btnAB.type="button"; btnABDuzelt.type="button"; ab.append(labA,labB,abCanliToplam,btnAB,btnABDuzelt,abInfo); tr.append(tdS);
   // A/B girişi tablo satırlarının üzerine binmesin diye bağımsız bir pencere olarak açılır.
   const abHolder = el("div", "ab-holder");
   abHolder.append(ab);
@@ -1979,12 +1985,12 @@ function satirEkle(r) {
     btnABDuzelt.textContent = "Yanlış sayıyı düzelt";
     abInfo.textContent = "Mevcut toplam: A " + fmt(num(row && row.n1)) + " · B " + fmt(num(row && row.n2)) + ". Yeni girişler mevcut toplama eklenir.";
     iA.placeholder="A'ya eklenecek"; iB.placeholder="B'ye eklenecek";
+    abCanliToplam.textContent = "GİRİLEN TOPLAM: 0";
     iA.focus();
   };
   const abBaslat = () => {
     const row = myRow();
     if (!row) { msg("Satır henüz hazır değil, birkaç saniye sonra tekrar deneyin."); return; }
-    iSayi.value = "";
     abAc(row);
     msg("A ve B taraflarının sayılarını girin.");
   };
@@ -2015,10 +2021,16 @@ function satirEkle(r) {
     kirli[r]=true; clearTimeout(otoTimer[r]);
     save(r).then(()=>tabloDoluKontrol()).then(() => {
       const mesaj = abDuzeltmeModu ? "A/B sayıları düzeltildi." : "Girilen sayılar mevcut toplama eklendi.";
-      abKapat(); iSayi.value="";
+      abKapat();
       msg(mesaj+" A: "+fmt(row.n1)+" · B: "+fmt(row.n2)+" · Toplam: "+fmt(rsum(row)));
     });
   };
+  const abCanliGuncelle = () => {
+    const oku = x => { const v = parseFloat(String(x.value || "0").replace(",", ".")); return Number.isFinite(v) ? v : 0; };
+    const a = oku(iA), b = oku(iB), toplam = Math.round((a + b) * 1e6) / 1e6;
+    abCanliToplam.textContent = "GİRİLEN TOPLAM: A " + fmt(a) + " + B " + fmt(b) + " = " + fmt(toplam);
+  };
+  iA.oninput = abCanliGuncelle; iB.oninput = abCanliGuncelle;
   btnABDuzelt.onclick = () => {
     const row=myRow(); if(!row) return;
     if (!abDuzeltmeModu) {
@@ -2028,6 +2040,7 @@ function satirEkle(r) {
       btnAB.textContent = "Düzeltmeyi kaydet";
       btnABDuzelt.textContent = "Vazgeç / sayı ekle";
       abInfo.textContent = "Düzeltme modu: A ve B alanlarına olması gereken SON toplamları yazın. Kaydedince mevcut değerlerin yerine geçer.";
+      abCanliGuncelle();
       iA.focus();
     } else {
       abDuzeltmeModu = false;
@@ -2037,12 +2050,12 @@ function satirEkle(r) {
       btnABDuzelt.textContent = "Yanlış sayıyı düzelt";
       const row=myRow();
       abInfo.textContent = "Mevcut toplam: A " + fmt(num(row && row.n1)) + " · B " + fmt(num(row && row.n2)) + ". Yeni girişler mevcut toplama eklenir.";
+      abCanliToplam.textContent = "GİRİLEN TOPLAM: 0";
     }
   };
   iSayi.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); ekle(); } };
   iSayi.onchange = ekle;
-  btn.onmousedown = e => e.preventDefault();
-  btn.onclick = ekle; btnABAc.onclick = abBaslat; btnAB.onclick=abKaydet;
+  btnABAc.onclick = abBaslat; btnAB.onclick=abKaydet;
   [iA,iB].forEach(x=>x.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();abKaydet();}});
   const controls=[iA,iB,btnAB];
   body.append(tr); const inputPair=[iAd, iSayi]; inputPair.ab=[ab,iA,iB,btnAB]; myInputs.push(inputPair); myTr.push(tr);
