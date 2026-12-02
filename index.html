@@ -4411,15 +4411,43 @@ async function logDuzelt(l) {
   if (!Number.isFinite(yeni) || yeni < 0) { logMesaj("Geçerli, sıfır veya daha büyük bir sayı girin.", true); return; }
   if (yeni === Number(l.yeni)) { logMesaj("Sayı değişmedi."); return; }
   if (!confirm("Kayıttaki sayı " + fmt(Number(l.yeni)) + " yerine " + fmt(yeni) + " olarak düzeltilecek. Kullanıcının toplam sayısı da fark kadar güncellenecek. Devam edilsin mi?")) return;
+
   logMesaj("Kayıt düzeltiliyor…");
-  const { error } = await sb.rpc("admin_log_duzelt", { p_id: String(l.id), p_yeni: yeni });
-  if (error) {
-    logMesaj("Kayıt düzeltilemedi: " + error.message +
-      (/could not find|schema cache|does not exist|function/i.test(error.message) ? " — Supabase'de log-duzeltme.sql dosyasını çalıştırın." : ""), true);
-    return;
+  try {
+    if (!sb) throw new Error("Supabase bağlantısı hazır değil. Sayfayı yenileyip tekrar deneyin.");
+
+    const sonuc = await sb.rpc("admin_log_duzelt", {
+      p_id: String(l.id),
+      p_yeni: yeni
+    });
+
+    if (sonuc.error) {
+      throw new Error(sonuc.error.message || "Supabase düzeltme işlemini reddetti.");
+    }
+
+    // RPC başarılı dönse bile log satırını yeniden okuyup gerçek değeri doğrula.
+    const kontrol = await sb.from("sayi_log")
+      .select("id,yeni")
+      .eq("id", String(l.id))
+      .maybeSingle();
+
+    if (kontrol.error) {
+      throw new Error("İşlem gönderildi ancak kayıt doğrulanamadı: " + kontrol.error.message);
+    }
+    if (!kontrol.data) {
+      throw new Error("Düzeltilecek log kaydı bulunamadı. Kayıt değişmedi.");
+    }
+    if (Number(kontrol.data.yeni) !== yeni) {
+      throw new Error("Supabase işlemi tamamlanmış görünse de kayıt hâlâ " +
+        fmt(Number(kontrol.data.yeni)) + ". İstenen değer " + fmt(yeni) + ".");
+    }
+
+    await logYukle();
+    logMesaj("Log kaydı doğrulandı: " + fmt(yeni) + ". Kullanıcı toplamının güncellendiğini ayrıca kontrol edin.");
+  } catch (e) {
+    console.error("Log düzeltme hatası:", e);
+    logMesaj("Kayıt düzeltilemedi: " + (e && e.message ? e.message : String(e)), true);
   }
-  await logYukle();
-  logMesaj("Giriş kaydı ve kullanıcının toplam sayısı düzeltildi.");
 }
 async function logSil(idler) {
   if (!isAdmin()) { logMesaj("Log silmek için yönetici olmalısınız.", true); return; }
