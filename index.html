@@ -2653,10 +2653,12 @@ function tonajRozetler(kt) {
     const td = iAd && iAd.parentNode; if (!td) return;
     let b = td.querySelector(".tn-rozet");
     const d = tonajHazir() ? tonajDurum(iAd.value, kt) : { metin: "" };
-    if (!d.metin) { if (b) b.remove(); return; }
+    if (!d.metin) { if (b) b.remove(); iAd.style.width = ""; return; }
     if (!b) { b = el("div", "tn-rozet"); td.append(b); }
     b.className = "tn-rozet " + d.sinif;
-    b.textContent = d.gereken != null ? fmt(d.atilan) + " / " + fmt(d.gereken) + " · " + d.metin : d.metin;
+    b.textContent = "(" + (d.gereken != null ? fmt(d.atilan) + " / " + fmt(d.gereken) + " · " + d.metin : d.metin) + ")";
+    // Rozet makine adının hemen yanında: input yalnızca yazı kadar yer kaplasın
+    iAd.style.width = Math.max(2, String(iAd.value || "").length + 1) + "ch";
   });
 }
 
@@ -6482,6 +6484,12 @@ window.kisiRekorGoster = async function (uid, ad) {
   #mineTbl.mine-grid td.sy{padding:2px !important}
   #mineTbl.mine-grid td.sy button.ekle{height:28px !important;min-height:28px !important}
 }
+
+/* Kırmızı/yeşil durum rozeti makine adının yanında (parantez içinde) */
+#mineTbl td.m{white-space:normal}
+#mineTbl td.m:has(.tn-rozet) input{display:inline-block !important;vertical-align:middle;min-width:0;max-width:60%;padding-right:2px !important}
+#mineTbl td.m .tn-rozet{display:inline-block;vertical-align:middle;margin:0 0 0 2px !important;font-size:12px;line-height:1.2}
+@media(max-width:600px){#mineTbl td.m .tn-rozet{font-size:10.5px}}
 </style>
 <script>
 (function () {
