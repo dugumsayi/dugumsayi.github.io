@@ -6490,6 +6490,20 @@ window.kisiRekorGoster = async function (uid, ad) {
 #mineTbl td.m:has(.tn-rozet) input{display:inline-block !important;vertical-align:middle;min-width:0;max-width:60%;padding-right:2px !important}
 #mineTbl td.m .tn-rozet{display:inline-block;vertical-align:middle;margin:0 0 0 2px !important;font-size:12px;line-height:1.2}
 @media(max-width:600px){#mineTbl td.m .tn-rozet{font-size:10.5px}}
+
+/* Gizli sayı kutusu satırı şişiriyordu; sütun genişlikleri yeniden dağıtıldı */
+#mineTbl.mine-grid td.sy .sy-controls>input{display:none !important}
+#mineTbl.mine-grid th:nth-child(1),#mineTbl.mine-grid td.m{width:38% !important}
+#mineTbl.mine-grid th:nth-child(2),#mineTbl.mine-grid th:nth-child(3){width:10% !important}
+#mineTbl.mine-grid th:nth-child(4){width:14% !important}
+#mineTbl.mine-grid th:nth-child(5),#mineTbl.mine-grid td.sy{width:28% !important}
+#mineTbl.mine-grid td{height:34px !important}
+@media(max-width:600px){
+  #mineTbl.mine-grid th:nth-child(1),#mineTbl.mine-grid td.m{width:42% !important}
+  #mineTbl.mine-grid th:nth-child(2),#mineTbl.mine-grid th:nth-child(3){width:9% !important}
+  #mineTbl.mine-grid th:nth-child(4){width:13% !important}
+  #mineTbl.mine-grid th:nth-child(5),#mineTbl.mine-grid td.sy{width:27% !important}
+}
 </style>
 <script>
 (function () {
