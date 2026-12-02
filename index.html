@@ -1222,80 +1222,6 @@ html.hz-kilit .sohbet-panel {
 .ab-modal-card .ab-giris button{grid-column:1/-1 !important;display:block !important;width:100% !important;min-height:42px !important;height:auto !important;margin:4px 0 0 !important;white-space:normal !important;line-height:1.25 !important}
 .ab-modal-card .ab-giris .ab-mini{grid-column:1/-1 !important;margin:0 !important;color:#c1ccdc !important;font-size:11px !important}
 
-
-
-/* SAYI EKLE: tek butonla A/B giriş penceresini aç */
-#mineTbl td.sy .sy-controls{display:block;width:100%;min-width:0}
-#mineTbl td.sy button.ekle{display:block;width:100%;min-width:0;height:34px;margin:0;padding:0 6px;font-size:12px;font-weight:700;white-space:nowrap}
-#app td.sy>.ab-giris .ab-live-total{grid-column:1/-1;padding:10px 8px;border:1px solid var(--blue);border-radius:7px;background:var(--bg);font-size:14px;font-weight:750;text-align:center;font-variant-numeric:tabular-nums}
-
-/* ===== Kişisel giriş tablosu: Excel benzeri A/B görünümü ===== */
-#mineTbl.mine-grid{width:100%;table-layout:fixed;min-width:0}
-#mineTbl.mine-grid th{height:36px;text-align:center;padding:0 8px}
-#mineTbl.mine-grid th:nth-child(1){width:24%;text-align:left}
-#mineTbl.mine-grid th:nth-child(2),#mineTbl.mine-grid th:nth-child(3){width:12%}
-#mineTbl.mine-grid th:nth-child(4){width:14%}
-#mineTbl.mine-grid th:nth-child(5){width:38%}
-#mineTbl.mine-grid td{height:40px}
-#mineTbl.mine-grid td.m{min-width:0;width:24%}
-#mineTbl.mine-grid td.m input{font-size:15px;text-align:left;padding:0 9px}
-#mineTbl.mine-grid td.t{text-align:center;padding:0 5px;font-variant-numeric:tabular-nums}
-#mineTbl.mine-grid td.sy{min-width:0;width:38%}
-#mineTbl.mine-grid tfoot td{height:38px}
-@media(max-width:600px){
-  #mineTbl.mine-grid th{font-size:11px;padding:0 3px;letter-spacing:0}
-  #mineTbl.mine-grid th:nth-child(1){width:23%}
-  #mineTbl.mine-grid th:nth-child(2),#mineTbl.mine-grid th:nth-child(3){width:12%}
-  #mineTbl.mine-grid th:nth-child(4){width:15%}
-  #mineTbl.mine-grid th:nth-child(5){width:38%}
-  #mineTbl.mine-grid td{font-size:13px}
-  #mineTbl.mine-grid td.m input{font-size:13px;padding:0 4px}
-  #mineTbl.mine-grid td.t{font-size:13px;padding:0 2px}
-}
-
-
-/* SAYI EKLE hücresinde yazılabilir boş alan bırakma; tüm hücre buton olsun */
-#mineTbl td.sy,
-#mineTbl td.sy .sy-controls{
-  box-sizing:border-box !important;
-  width:100% !important;
-  min-width:0 !important;
-}
-#mineTbl td.sy{
-  padding:0 !important;
-  cursor:default !important;
-  vertical-align:stretch !important;
-}
-#mineTbl td.sy .sy-controls{
-  display:flex !important;
-  align-items:stretch !important;
-  width:100% !important;
-  height:100% !important;
-  min-height:40px !important;
-  pointer-events:auto !important;
-}
-#mineTbl td.sy button.ekle{
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  flex:1 1 auto !important;
-  width:100% !important;
-  max-width:none !important;
-  min-width:0 !important;
-  min-height:40px !important;
-  height:100% !important;
-  margin:0 !important;
-  padding:0 10px !important;
-  white-space:nowrap !important;
-}
-#mineTbl td.sy input{
-  display:none !important;
-}
-#mineTbl td.sy,
-#mineTbl td.sy *:not(button){
-  user-select:none;
-}
-
 </style>
 </head>
 <body>
@@ -1583,7 +1509,7 @@ html.hz-kilit .sohbet-panel {
   <div id="hedefKutu" class="hedef-kutu hide"><div class="sec-head" id="hedefHead"><h3>Hedef takibi</h3></div></div>
   <div class="bar"><button id="satirBtn" type="button" class="alt sm">+ Satır ekle</button><button id="satirSilBtn" type="button" class="alt sm">− Satır sil</button><button id="sayiSil" type="button" class="red sm">Sayıları sil (makine adları kalır)</button></div>
   <p id="gonderNot" class="mut hide">✓ Tablonuzu resim olarak kaydettiniz; bu vardiyanın tablosu donduruldu. Artık hiçbir değişiklik yapılamaz.</p>
-  <div class="scroll"><table id="mineTbl" class="mine-grid"><thead><tr><th>MAKİNE</th><th>A</th><th>B</th><th>TOPLAM</th><th>SAYI EKLE</th></tr></thead><tbody id="mine"></tbody><tfoot><tr class="tot"><td>TOPLAM</td><td id="mineAToplam">0</td><td id="mineBToplam">0</td><td id="mineToplam">0</td><td></td></tr></tfoot></table></div>
+  <div class="scroll"><table id="mineTbl"><thead><tr><th>MAKİNE</th><th>TOPLAM</th><th>SAYI EKLE</th></tr></thead><tbody id="mine"></tbody><tfoot><tr class="tot"><td>TOPLAM</td><td id="mineToplam">0</td><td></td></tr></tfoot></table></div>
 </div>
 
 <section class="panel" id="gunPanel">
@@ -1682,7 +1608,7 @@ const sifreHazirla = p => p.length >= 6 ? p : p + "#Mkn24".slice(0, 6 - p.length
 var SAAT_FARK = 0;                                   // sunucu saati − cihaz saati (ms)
 function simdiMs() { return Date.now() + SAAT_FARK; }
 const todayStr = () => new Date(simdiMs()).toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
-let N = N0, sb, me = null, rows = [], myInputs = [], myTot = [], myA = [], myB = [], myTr = [], timer = null;
+let N = N0, sb, me = null, rows = [], myInputs = [], myTot = [], myTr = [], timer = null;
 const OTO_MS = 700, otoTimer = {}, kirli = {}; let kayitZinciri = Promise.resolve();
 let bugun = todayStr(), secili = bugun;
 // Vardiya tabloları: her vardiya (00-08, 08-16, 16-24) için ayrı tablo (sayilar.vno = 0, 1, 2) — vardiya-tablo.sql gerekir
@@ -1726,7 +1652,6 @@ let profil = null, adminList = [], sonBan = "", cikisYapiliyor = false;
 
 const num = v => { const x = parseFloat(String(v ?? "").replace(",", ".")); return isNaN(x) ? 0 : x; };
 const fmt = x => Number.isInteger(x) ? String(x) : String(Math.round(x*100)/100).replace(".", ",");
-const fmtAB = x => x == null || String(x).trim() === "" ? "—" : fmt(num(x));
 const rsum = r => COLS.reduce((a,k) => a + num(r[k]), 0);
 const show = v => v == null ? "" : String(v).replace(".", ",");
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -1959,7 +1884,7 @@ function vnoCiz() {
 }
 
 function buildMine() {
-  const body = $("mine"); body.textContent = ""; myInputs = []; myTot = []; myA = []; myB = []; myTr = [];
+  const body = $("mine"); body.textContent = ""; myInputs = []; myTot = []; myTr = [];
   for (let r = 0; r < N; r++) satirEkle(r);
   if (me) lsSet(N_KEY + ":" + myId() + ":" + girT() + ":" + gv, N);
 }
@@ -1980,21 +1905,18 @@ function satirEkle(r) {
   };
   iAd.onchange = () => { clearTimeout(otoTimer[r]); save(r).then(() => tabloDoluKontrol()); };
   tdM.append(iAd); tr.append(tdM);
-  // A / B / TOPLAM sütunları: A-B yalnızca A/B modunda gösterilir; normal girişler aynen toplamda kalır.
-  const ta = el("td", "t", "—"), tb = el("td", "t", "—"), tt = el("td", "t", "0");
-  tr.append(ta, tb, tt); myA.push(ta); myB.push(tb); myTot.push(tt);
-  // SAYI: normal sayı girişi ve mevcut A/B giriş penceresi aynı şekilde çalışır.
-  const tdS = el("td", "sy"), syControls = el("div", "sy-controls"), iSayi = el("input"), btnABAc = el("button", "ekle", "SAYI EKLE");
-  // Gizli alan, mevcut hızlı giriş/klavye kısayollarıyla geriye dönük uyumluluk için korunur.
-  iSayi.type = "text"; iSayi.inputMode = "decimal"; iSayi.placeholder = ""; iSayi.style.display = "none";
-  iSayi.tabIndex = -1; iSayi.readOnly = true; iSayi.setAttribute("aria-hidden", "true");
-  tdS.contentEditable = "false"; syControls.contentEditable = "false";
-  btnABAc.type = "button"; btnABAc.title = "A ve B taraflarına sayı girişi";
-  syControls.append(iSayi,btnABAc); tdS.append(syControls);
+  // TOPLAM
+  const tt = el("td", "t", "0"); tr.append(tt); myTot.push(tt);
+  // SAYI: 1 girildiğinde A/B giriş alanları açılır; diğer sayılar normal toplam olarak eklenir.
+  const tdS = el("td", "sy"), syControls = el("div", "sy-controls"), iSayi = el("input"), btn = el("button", "ekle", "+"), btnABAc = el("button", "ab-toggle", "A/B");
+  iSayi.type = "text"; iSayi.inputMode = "decimal"; iSayi.placeholder = "Sayı yaz";
+  btn.type = "button"; btn.title = "Toplama ekle";
+  btnABAc.type = "button"; btnABAc.title = "A ve B sayılarını ayrı girmek için";
+  syControls.append(iSayi,btn,btnABAc); tdS.append(syControls);
   const ab = el("div", "ab-giris"), labA = el("label", "", "A tarafı"), labB = el("label", "", "B tarafı");
-  const iA = el("input"), iB = el("input"), abCanliToplam = el("div", "ab-live-total", "GİRİLEN TOPLAM: 0"), btnAB = el("button", "", "Girilen sayıları toplama ekle"), btnABDuzelt = el("button", "alt", "Yanlış sayıyı düzelt"), abInfo = el("div", "ab-mini", "A ve B değerleri ayrı ayrı saklanır.");
+  const iA = el("input"), iB = el("input"), btnAB = el("button", "", "Girilen sayıları toplama ekle"), btnABDuzelt = el("button", "alt", "Yanlış sayıyı düzelt"), abInfo = el("div", "ab-mini", "A ve B değerleri ayrı ayrı saklanır.");
   [iA,iB].forEach(x => { x.type="number"; x.min="0"; x.step="any"; x.inputMode="decimal"; });
-  iA.placeholder="A sayısı"; iB.placeholder="B sayısı"; labA.append(iA); labB.append(iB); btnAB.type="button"; btnABDuzelt.type="button"; ab.append(labA,labB,abCanliToplam,btnAB,btnABDuzelt,abInfo); tr.append(tdS);
+  iA.placeholder="A sayısı"; iB.placeholder="B sayısı"; labA.append(iA); labB.append(iB); btnAB.type="button"; btnABDuzelt.type="button"; ab.append(labA,labB,btnAB,btnABDuzelt,abInfo); tr.append(tdS);
   // A/B girişi tablo satırlarının üzerine binmesin diye bağımsız bir pencere olarak açılır.
   const abHolder = el("div", "ab-holder");
   abHolder.append(ab);
@@ -2004,7 +1926,7 @@ function satirEkle(r) {
     ab.classList.remove("acik");
     abHolder.append(ab);
   };
-  const abModu = row => !!row && (row.n1 != null || row.n2 != null);
+  const abModu = row => !!row && row.n2 != null;
   const abAc = row => {
     if (gorAyar.abAGiris === false && gorAyar.abBGiris === false) { msg("A ve B sayı girişleri yönetici tarafından kapatılmış."); return; }
     document.querySelectorAll(".ab-modal-overlay").forEach(x => x.remove());
@@ -2031,12 +1953,12 @@ function satirEkle(r) {
     btnABDuzelt.textContent = "Yanlış sayıyı düzelt";
     abInfo.textContent = "Mevcut toplam: A " + fmt(num(row && row.n1)) + " · B " + fmt(num(row && row.n2)) + ". Yeni girişler mevcut toplama eklenir.";
     iA.placeholder="A'ya eklenecek"; iB.placeholder="B'ye eklenecek";
-    abCanliToplam.textContent = "GİRİLEN TOPLAM: 0";
     iA.focus();
   };
   const abBaslat = () => {
     const row = myRow();
     if (!row) { msg("Satır henüz hazır değil, birkaç saniye sonra tekrar deneyin."); return; }
+    iSayi.value = "";
     abAc(row);
     msg("A ve B taraflarının sayılarını girin.");
   };
@@ -2047,31 +1969,30 @@ function satirEkle(r) {
     const row = myRow(); if (!row) { msg("Satır henüz hazır değil, birkaç saniye sonra tekrar deneyin."); return; }
     const hedef = abModu(row) ? "n3" : "n1";
     row[hedef] = Math.round((num(row[hedef]) + v) * 1e6) / 1e6;
-    iSayi.value = ""; ta.textContent = fmtAB(row.n1); tb.textContent = fmtAB(row.n2); tt.textContent = fmt(rsum(row)); mineToplamGuncelle(); renderShared();
+    iSayi.value = ""; tt.textContent = fmt(rsum(row)); mineToplamGuncelle(); renderShared();
     kirli[r] = true; clearTimeout(otoTimer[r]); save(r).then(() => tabloDoluKontrol());
   };
   const abKaydet = () => {
     const row=myRow(); if(!row) return;
     const a=gorAyar.abAGiris === false ? "" : iA.value.trim(), b=gorAyar.abBGiris === false ? "" : iB.value.trim();
     if(a==="" && b==="") { msg(abDuzeltmeModu ? "Düzeltilecek A veya B değerini girin." : "Eklenecek A veya B sayısını girin."); return; }
-    const av=a===""?null:parseFloat(a.replace(",",".")), bv=b===""?null:parseFloat(b.replace(",","."));
-    if((av!==null&&(!Number.isFinite(av)||av<0))||(bv!==null&&(!Number.isFinite(bv)||bv<0))){ msg("A ve B için sıfır veya daha büyük geçerli sayılar girin."); return; }
-    if (av !== null) row.n1 = abDuzeltmeModu ? Math.round(av*1e6)/1e6 : Math.round((num(row.n1)+av)*1e6)/1e6;
-    if (bv !== null) row.n2 = abDuzeltmeModu ? Math.round(bv*1e6)/1e6 : Math.round((num(row.n2)+bv)*1e6)/1e6;
-    ta.textContent=fmtAB(row.n1); tb.textContent=fmtAB(row.n2); tt.textContent=fmt(rsum(row)); mineToplamGuncelle(); renderShared();
+    const av=a===""?0:parseFloat(a.replace(",",".")), bv=b===""?0:parseFloat(b.replace(",","."));
+    if(!Number.isFinite(av)||!Number.isFinite(bv)||av<0||bv<0){ msg("A ve B için sıfır veya daha büyük geçerli sayılar girin."); return; }
+    if (abDuzeltmeModu) {
+      row.n1=Math.round(av*1e6)/1e6;
+      row.n2=Math.round(bv*1e6)/1e6;
+    } else {
+      row.n1=Math.round((num(row.n1)+av)*1e6)/1e6;
+      row.n2=Math.round((num(row.n2)+bv)*1e6)/1e6;
+    }
+    tt.textContent=fmt(rsum(row)); mineToplamGuncelle(); renderShared();
     kirli[r]=true; clearTimeout(otoTimer[r]);
     save(r).then(()=>tabloDoluKontrol()).then(() => {
       const mesaj = abDuzeltmeModu ? "A/B sayıları düzeltildi." : "Girilen sayılar mevcut toplama eklendi.";
-      abKapat();
+      abKapat(); iSayi.value="";
       msg(mesaj+" A: "+fmt(row.n1)+" · B: "+fmt(row.n2)+" · Toplam: "+fmt(rsum(row)));
     });
   };
-  const abCanliGuncelle = () => {
-    const oku = x => { const v = parseFloat(String(x.value || "0").replace(",", ".")); return Number.isFinite(v) ? v : 0; };
-    const a = oku(iA), b = oku(iB), toplam = Math.round((a + b) * 1e6) / 1e6;
-    abCanliToplam.textContent = "GİRİLEN TOPLAM: A " + fmt(a) + " + B " + fmt(b) + " = " + fmt(toplam);
-  };
-  iA.oninput = abCanliGuncelle; iB.oninput = abCanliGuncelle;
   btnABDuzelt.onclick = () => {
     const row=myRow(); if(!row) return;
     if (!abDuzeltmeModu) {
@@ -2081,7 +2002,6 @@ function satirEkle(r) {
       btnAB.textContent = "Düzeltmeyi kaydet";
       btnABDuzelt.textContent = "Vazgeç / sayı ekle";
       abInfo.textContent = "Düzeltme modu: A ve B alanlarına olması gereken SON toplamları yazın. Kaydedince mevcut değerlerin yerine geçer.";
-      abCanliGuncelle();
       iA.focus();
     } else {
       abDuzeltmeModu = false;
@@ -2091,12 +2011,12 @@ function satirEkle(r) {
       btnABDuzelt.textContent = "Yanlış sayıyı düzelt";
       const row=myRow();
       abInfo.textContent = "Mevcut toplam: A " + fmt(num(row && row.n1)) + " · B " + fmt(num(row && row.n2)) + ". Yeni girişler mevcut toplama eklenir.";
-      abCanliToplam.textContent = "GİRİLEN TOPLAM: 0";
     }
   };
   iSayi.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); ekle(); } };
   iSayi.onchange = ekle;
-  btnABAc.onclick = abBaslat; btnAB.onclick=abKaydet;
+  btn.onmousedown = e => e.preventDefault();
+  btn.onclick = ekle; btnABAc.onclick = abBaslat; btnAB.onclick=abKaydet;
   [iA,iB].forEach(x=>x.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();abKaydet();}});
   const controls=[iA,iB,btnAB];
   body.append(tr); const inputPair=[iAd, iSayi]; inputPair.ab=[ab,iA,iB,btnAB]; myInputs.push(inputPair); myTr.push(tr);
@@ -2121,12 +2041,12 @@ async function tabloDoluKontrol(zorla) {
   try {
     const { error } = await sb.from("sayilar").upsert([{ satir: r, tarih: girT(), vno: gv, kullanici: userName() }], { onConflict: "user_id,tarih,vno,satir", ignoreDuplicates: true });
     if (error) {
-      N--; myTr.pop().remove(); myInputs.pop(); myTot.pop(); myA.pop(); myB.pop();
+      N--; myTr.pop().remove(); myInputs.pop(); myTot.pop();
       msg("Yeni satır eklenemedi: " + error.message +
         (/check|constraint|violates|policy|row-level/i.test(error.message) ? " — Supabase'de satir-ekle.sql çalıştırılmalı (satir sınırı/izin)." : ""));
     } else { await load(); msg("Tablo doldu, yeni satır eklendi."); }
   } catch (e) {
-    N--; myTr.pop().remove(); myInputs.pop(); myTot.pop(); myA.pop(); myB.pop();
+    N--; myTr.pop().remove(); myInputs.pop(); myTot.pop();
     msg("Yeni satır eklenemedi: " + (e && e.message ? e.message : e));
   }
   satirEkleniyor = false;
@@ -2161,7 +2081,7 @@ async function satirSil() {
     const { error } = await sb.from("sayilar").delete().eq("user_id", myId()).eq("tarih", girT()).eq("vno", gv).eq("satir", r);
     if (error) { msg("Satır silinemedi: " + error.message + " — Supabase'de satir-sil.sql çalıştırılmalı (silme izni)."); }
     else {
-      N--; myTr.pop().remove(); myInputs.pop(); myTot.pop(); myA.pop(); myB.pop();
+      N--; myTr.pop().remove(); myInputs.pop(); myTot.pop();
       rows = rows.filter(x => !(x.user_id === myId() && x.satir === r));
       await load(); msg("Son satır silindi.");
     }
@@ -2209,30 +2129,17 @@ $("mine").addEventListener("focusout", e => { if (!$("mine").contains(e.relatedT
 // Giriş tablosunun altındaki genel toplam (tüm satırların toplamı)
 function mineToplamGuncelle() {
   const el0 = document.getElementById("mineToplam"); if (!el0) return;
-  let t = 0, a = 0, b = 0, aVar = false, bVar = false;
-  try {
-    rows.forEach(x => {
-      if (x.user_id === myId() && x.satir < N) {
-        t += rsum(x);
-        if (x.n1 != null && String(x.n1).trim() !== "") { aVar = true; a += num(x.n1); }
-        if (x.n2 != null && String(x.n2).trim() !== "") { bVar = true; b += num(x.n2); }
-      }
-    });
-  } catch (e) {}
+  let t = 0;
+  try { rows.forEach(x => { if (x.user_id === myId() && x.satir < N) t += rsum(x); }); } catch (e) {}
   el0.textContent = fmt(Math.round(t * 1e6) / 1e6);
-  const ea = document.getElementById("mineAToplam"), eb = document.getElementById("mineBToplam");
-  if (ea) ea.textContent = aVar ? fmt(Math.round(a * 1e6) / 1e6) : "—";
-  if (eb) eb.textContent = bVar ? fmt(Math.round(b * 1e6) / 1e6) : "—";
 }
 function fillMine() {
   for (let r = 0; r < N; r++) {
     const row = rows.find(x => x.user_id === myId() && x.satir === r); if (!row) continue;
     const f = myInputs[r];
     if (document.activeElement !== f[0]) f[0].value = row.name || ""; else row.name = f[0].value;
-    myA[r].textContent = fmtAB(row.n1);
-    myB[r].textContent = fmtAB(row.n2);
     myTot[r].textContent = fmt(rsum(row));
-    const pair=myInputs[r]; if(pair && pair.ab){ const [panel,a,b]=pair.ab; if(row.n1!=null || row.n2!=null){ panel.classList.add("acik"); if(document.activeElement!==a) a.value=show(row.n1); if(document.activeElement!==b) b.value=show(row.n2); } }
+    const pair=myInputs[r]; if(pair && pair.ab){ const [panel,a,b]=pair.ab; if(row.n2!=null){ panel.classList.add("acik"); if(document.activeElement!==a) a.value=show(row.n1); if(document.activeElement!==b) b.value=show(row.n2); } }
   }
   mineToplamGuncelle();
   siralaMine();
@@ -2653,12 +2560,10 @@ function tonajRozetler(kt) {
     const td = iAd && iAd.parentNode; if (!td) return;
     let b = td.querySelector(".tn-rozet");
     const d = tonajHazir() ? tonajDurum(iAd.value, kt) : { metin: "" };
-    if (!d.metin) { if (b) b.remove(); iAd.style.width = ""; return; }
+    if (!d.metin) { if (b) b.remove(); return; }
     if (!b) { b = el("div", "tn-rozet"); td.append(b); }
     b.className = "tn-rozet " + d.sinif;
-    b.textContent = "(" + (d.gereken != null ? fmt(d.atilan) + " / " + fmt(d.gereken) + " · " + d.metin : d.metin) + ")";
-    // Rozet makine adının hemen yanında: input yalnızca yazı kadar yer kaplasın
-    iAd.style.width = Math.max(2, String(iAd.value || "").length + 1) + "ch";
+    b.textContent = d.gereken != null ? fmt(d.atilan) + " / " + fmt(d.gereken) + " · " + d.metin : d.metin;
   });
 }
 
@@ -2685,10 +2590,8 @@ function renderShared() {
       const nm = (r.name || "").trim() || "(adsız)";
       const key = nm.toLocaleLowerCase("tr");
       let g = makineGruplari.get(key);
-      if (!g) { g = { name: nm, total: 0, a: 0, b: 0, aHas: false, bHas: false, satir: r.satir }; makineGruplari.set(key, g); }
-      g.total += rsum(r);
-      if (r.n1 != null && String(r.n1).trim() !== "") { g.aHas = true; g.a += num(r.n1); }
-      if (r.n2 != null && String(r.n2).trim() !== "") { g.bHas = true; g.b += num(r.n2); }
+      if (!g) { g = { name: nm, total: 0, a: 0, b: 0, ab: false, satir: r.satir }; makineGruplari.set(key, g); }
+      g.total += rsum(r); if (r.n2 != null) { g.ab=true; g.a+=num(r.n1); g.b+=num(r.n2); }
       g.satir = Math.min(g.satir, r.satir);
     });
     const list = [...makineGruplari.values()].sort((a, b) => adKar(a.name, b.name) || a.satir - b.satir);
@@ -2708,11 +2611,10 @@ function renderShared() {
     list.forEach(r => {
       const tr = el("tr"), s = r.total; total += s;
       const nm = r.name, key = nm.toLocaleLowerCase("tr");
-      const cur = agg.get(key) || { nm, s: 0, a: 0, b: 0, aHas: false, bHas: false }; cur.s += s;
-      if(r.aHas){cur.aHas=true;cur.a+=r.a;} if(r.bHas){cur.bHas=true;cur.b+=r.b;} agg.set(key, cur);
+      const cur = agg.get(key) || { nm, s: 0, a: 0, b: 0, ab: false }; cur.s += s; if(r.ab){cur.ab=true;cur.a+=r.a;cur.b+=r.b;} agg.set(key, cur);
       tr.append(el("td", "sn", nm === "(adsız)" ? "" : nm));
-      if (aTablo) tr.append(el("td", "t", r.aHas ? fmt(r.a) : "—"));
-      if (bTablo) tr.append(el("td", "t", r.bHas ? fmt(r.b) : "—"));
+      if (aTablo) tr.append(el("td", "t", r.ab ? fmt(r.a) : "—"));
+      if (bTablo) tr.append(el("td", "t", r.ab ? fmt(r.b) : "—"));
       tr.append(el("td", "t", fmt(s))); body.append(tr);
     });
     const ft = el("tr", "tot");
@@ -2743,13 +2645,11 @@ function renderShared() {
     const TN = tonajHazir(), kt = TN ? tonajToplamlari(agg) : {}, R = TN ? tonajRapor(kt) : null;
     (TN ? ["MAKİNE","A","B","TOPLAM","GEREKEN","DURUM"] : ["MAKİNE","A","B","TOPLAM"]).forEach(h => hr.append(el("th", "", h))); head.append(hr); tbl.append(head);
     [...agg.values()].sort((a, b) => adKar(a.nm === "(adsız)" ? "" : a.nm, b.nm === "(adsız)" ? "" : b.nm)).forEach(x => {
-      const tr = el("tr"); tr.append(el("td", "sn", x.nm), el("td", "t", x.aHas?fmt(x.a):"—"), el("td", "t", x.bHas?fmt(x.b):"—"), el("td", "t", fmt(x.s)));
+      const tr = el("tr"); tr.append(el("td", "sn", x.nm), el("td", "t", x.ab?fmt(x.a):"—"), el("td", "t", x.ab?fmt(x.b):"—"), el("td", "t", fmt(x.s)));
       if (TN) { const d = tonajDurum(x.nm, kt); tr.append(el("td", "t", d.gereken == null ? "" : fmt(d.gereken)), el("td", "tn-d " + d.sinif, d.metin)); }
       body.append(tr);
     });
-    const aGrand = [...agg.values()].filter(x => x.aHas).reduce((v,x) => v+x.a, 0), bGrand = [...agg.values()].filter(x => x.bHas).reduce((v,x) => v+x.b, 0);
-    const aVar = [...agg.values()].some(x => x.aHas), bVar = [...agg.values()].some(x => x.bHas);
-    const ft = el("tr", "tot"); ft.append(el("td", "", "GENEL TOPLAM"), el("td", "", aVar ? fmt(aGrand) : "—"), el("td", "", bVar ? fmt(bGrand) : "—"), el("td", "", fmt(grand)));
+    const ft = el("tr", "tot"); ft.append(el("td", "", "GENEL TOPLAM"), el("td", "", ""), el("td", "", ""), el("td", "", fmt(grand)));
     if (TN) ft.append(el("td", "", fmt(R.topGer)), el("td", "", R.eksik.length ? R.eksik.length + " makine eksik" : "✓ Tamam"));
     body.append(ft);
     tbl.append(body); ab.append(tbl);
@@ -2807,16 +2707,7 @@ async function kaydet(r) {
   try {
     const { error } = await sb.from("sayilar").upsert([body], { onConflict: "user_id,tarih,vno,satir" });
     if (error) { kirli[r] = true; offlineSatirKaydet(row); msg("Sunucuya ulaşılamadı. Kayıt cihazda bekletildi: " + error.message); }
-    else {
-      kirli[r] = false;
-      cacheYaz();
-      // Sunucuya yazılan son değeri kişisel tablo, kullanıcı kartları ve genel toplamda
-      // aynı kaynaktan yeniden çiz. Diğer cihazlar sayilar-canli Realtime kanalından yükler.
-      renderShared();
-      mineToplamGuncelle();
-      msg("Otomatik kaydedildi. Sayılar kişisel tabloda, kullanıcı tablolarında ve genel toplamda güncellendi.");
-      logYukle();
-    }
+    else { kirli[r] = false; msg("Otomatik kaydedildi. Değişiklikler herkeste görünür."); cacheYaz(); logYukle(); }
   } catch (_) { kirli[r] = true; offlineSatirKaydet(row); msg("Bağlantı kesildi. Kayıt cihazda saklandı; internet gelince gönderilecek."); }
 }
 
@@ -4389,7 +4280,7 @@ function logCizAsil() {
   const box2 = $("logTbl"); box2.textContent = "";
   if (!list.length) { box2.append(el("p", "mut", "Bu tarihte kayıt yok.")); return; }
   const tbl = el("table", "at lg"), head = el("thead"), hr = el("tr"), body = el("tbody");
-  ["SAAT", "KİM", "MAKİNE", "EKLENEN", "TOPLAM", "SÜRE", "DURUM"].concat(isAdmin() ? ["İŞLEM"] : []).forEach(h => hr.append(el("th", "", h)));
+  ["SAAT", "KİM", "MAKİNE", "EKLENEN", "TOPLAM", "SÜRE", "DURUM"].concat(isAdmin() ? [""] : []).forEach(h => hr.append(el("th", "", h)));
   head.append(hr); tbl.append(head);
   const th = toplamHarita();
   // "Aynı makineye daha önce girdin": kullanıcı bu makineye daha önce girmiş, bir önceki girişi başka makineyse ve şimdi geri dönmüşse
@@ -4439,13 +4330,7 @@ function logCizAsil() {
       el("td", "", (adBuyut(l.kullanici) || "?") + (isAdmin() && sm.get(l.user_id) ? " [" + sm.get(l.user_id) + "]" : "") + (l.user_id === myId() ? " (siz)" : "")),
       tdMk, tdE, el("td", "lg-tp", toplamOkYaz(l, hs)), tdS, tdD);
     if (isAdmin()) {
-      const td = el("td", "act");
-      if (!ad && l.yeni != null) {
-        const duz = el("button", "sm", "Düzelt");
-        duz.onclick = () => logDuzelt(l);
-        td.append(duz);
-      }
-      const b = el("button", "sm red", "Sil");
+      const td = el("td", "act"), b = el("button", "sm red", "Sil");
       onayli(b, () => logSil([l.id]));
       td.append(b); tr.append(td);
     }
@@ -4510,53 +4395,6 @@ function onayli(btn, fn) {
     }
     clearTimeout(tm); bekle = false; btn.textContent = ilk; fn();
   };
-}
-async function logDuzelt(l) {
-  if (!isAdmin()) { logMesaj("Sayı düzeltmek için yönetici olmalısınız.", true); return; }
-  if (l.sutun === "makine" || l.yeni == null) { logMesaj("Bu kayıt sayı düzeltmeye uygun değil.", true); return; }
-  const giris = prompt("Bu giriş kaydındaki yanlış sayıyı düzeltin:", String(l.yeni));
-  if (giris === null) return;
-  const yeni = Number(String(giris).replace(",", "."));
-  if (!Number.isFinite(yeni) || yeni < 0) { logMesaj("Geçerli, sıfır veya daha büyük bir sayı girin.", true); return; }
-  if (yeni === Number(l.yeni)) { logMesaj("Sayı değişmedi."); return; }
-  if (!confirm("Kayıttaki sayı " + fmt(Number(l.yeni)) + " yerine " + fmt(yeni) + " olarak düzeltilecek. Kullanıcının toplam sayısı da fark kadar güncellenecek. Devam edilsin mi?")) return;
-
-  logMesaj("Kayıt düzeltiliyor…");
-  try {
-    if (!sb) throw new Error("Supabase bağlantısı hazır değil. Sayfayı yenileyip tekrar deneyin.");
-
-    const sonuc = await sb.rpc("admin_log_duzelt", {
-      p_id: String(l.id),
-      p_yeni: yeni
-    });
-
-    if (sonuc.error) {
-      throw new Error(sonuc.error.message || "Supabase düzeltme işlemini reddetti.");
-    }
-
-    // RPC başarılı dönse bile log satırını yeniden okuyup gerçek değeri doğrula.
-    const kontrol = await sb.from("sayi_log")
-      .select("id,yeni")
-      .eq("id", String(l.id))
-      .maybeSingle();
-
-    if (kontrol.error) {
-      throw new Error("İşlem gönderildi ancak kayıt doğrulanamadı: " + kontrol.error.message);
-    }
-    if (!kontrol.data) {
-      throw new Error("Düzeltilecek log kaydı bulunamadı. Kayıt değişmedi.");
-    }
-    if (Number(kontrol.data.yeni) !== yeni) {
-      throw new Error("Supabase işlemi tamamlanmış görünse de kayıt hâlâ " +
-        fmt(Number(kontrol.data.yeni)) + ". İstenen değer " + fmt(yeni) + ".");
-    }
-
-    await logYukle();
-    logMesaj("Log kaydı doğrulandı: " + fmt(yeni) + ". Kullanıcı toplamının güncellendiğini ayrıca kontrol edin.");
-  } catch (e) {
-    console.error("Log düzeltme hatası:", e);
-    logMesaj("Kayıt düzeltilemedi: " + (e && e.message ? e.message : String(e)), true);
-  }
 }
 async function logSil(idler) {
   if (!isAdmin()) { logMesaj("Log silmek için yönetici olmalısınız.", true); return; }
@@ -6329,181 +6167,6 @@ window.kisiRekorGoster = async function (uid, ad) {
 #ksPanel table.ks td.n{text-align:right;font-weight:600}
 #ksPanel table.ks tbody tr:nth-child(even) td{background:var(--row)}
 #ksPanel table.ks tr.tot td{background:var(--tot);color:#111;font-weight:700}
-
-/* ===== Makine tablosu: kompakt masaüstü + telefona uyumlu ===== */
-#app>.scroll:has(>#mineTbl){
-  width:100%;
-  max-width:900px;
-  margin:0 auto;
-  overflow-x:hidden;
-  border:1px solid var(--line);
-  border-radius:10px;
-  background:var(--card);
-  box-shadow:var(--shadow);
-}
-#mineTbl.mine-grid{
-  width:100%!important;
-  max-width:900px;
-  margin:0 auto;
-  table-layout:fixed!important;
-  border-collapse:separate;
-  border-spacing:0;
-}
-#mineTbl.mine-grid th{
-  height:36px;
-  padding:0 7px;
-  font-size:12px;
-  letter-spacing:.035em;
-  white-space:nowrap;
-}
-#mineTbl.mine-grid th:nth-child(1){width:27%;text-align:left;padding-left:12px}
-#mineTbl.mine-grid th:nth-child(2),
-#mineTbl.mine-grid th:nth-child(3){width:11%}
-#mineTbl.mine-grid th:nth-child(4){width:15%}
-#mineTbl.mine-grid th:nth-child(5){width:36%}
-#mineTbl.mine-grid td{
-  height:38px;
-  padding:3px 5px;
-}
-#mineTbl.mine-grid td.m{width:27%;padding-left:8px}
-#mineTbl.mine-grid td.m input{font-size:14px;padding:0 4px}
-#mineTbl.mine-grid td.t{font-size:14px;padding:0 3px}
-#mineTbl.mine-grid td.sy{width:36%;padding:3px 8px!important}
-#mineTbl.mine-grid td.sy .sy-controls{
-  display:flex!important;
-  justify-content:center;
-  align-items:center;
-  min-height:32px!important;
-}
-#mineTbl.mine-grid td.sy button.ekle{
-  width:100%!important;
-  max-width:155px;
-  min-height:32px!important;
-  height:32px!important;
-  margin:0 auto!important;
-  border-radius:8px;
-  font-size:11px!important;
-  letter-spacing:.02em;
-}
-#mineTbl.mine-grid tfoot td{
-  height:36px;
-  font-size:13px;
-  padding:3px 5px;
-}
-@media(max-width:600px){
-  #app>.scroll:has(>#mineTbl){
-    width:100%;
-    max-width:100%;
-    overflow-x:hidden;
-    border-radius:9px;
-  }
-  #mineTbl.mine-grid{
-    width:100%!important;
-    min-width:0!important;
-    max-width:100%;
-  }
-  #mineTbl.mine-grid th{
-    height:34px;
-    padding:0 2px;
-    font-size:10px;
-    letter-spacing:0;
-  }
-  #mineTbl.mine-grid th:nth-child(1){width:27%;padding-left:7px}
-  #mineTbl.mine-grid th:nth-child(2),
-  #mineTbl.mine-grid th:nth-child(3){width:11%}
-  #mineTbl.mine-grid th:nth-child(4){width:15%}
-  #mineTbl.mine-grid th:nth-child(5){width:36%}
-  #mineTbl.mine-grid td{
-    height:37px;
-    padding:2px 2px;
-  }
-  #mineTbl.mine-grid td.m{width:27%;padding-left:5px}
-  #mineTbl.mine-grid td.m input{
-    font-size:12px;
-    padding:0 2px;
-    height:32px;
-  }
-  #mineTbl.mine-grid td.t{
-    font-size:12px;
-    padding:0 1px;
-  }
-  #mineTbl.mine-grid td.sy{
-    width:36%;
-    padding:3px 4px!important;
-  }
-  #mineTbl.mine-grid td.sy .sy-controls{
-    min-height:30px!important;
-  }
-  #mineTbl.mine-grid td.sy button.ekle{
-    width:100%!important;
-    max-width:none;
-    min-width:0;
-    height:30px!important;
-    min-height:30px!important;
-    padding:0 2px!important;
-    font-size:9.5px!important;
-    white-space:nowrap;
-    border-radius:7px;
-  }
-  #mineTbl.mine-grid tfoot td{
-    height:34px;
-    font-size:12px;
-    padding:2px;
-  }
-}
-
-
-/* ===== SAYI EKLE sütunu: fazla boşluk düzeltmesi (en sonda, diğer kuralları ezer) ===== */
-#mineTbl.mine-grid td.sy{
-  display:table-cell !important;
-  vertical-align:middle !important;
-  height:34px !important;
-  padding:2px 3px !important;
-}
-#mineTbl.mine-grid td.sy .sy-controls{
-  display:block !important;
-  height:auto !important;
-  min-height:0 !important;
-  width:100% !important;
-}
-#mineTbl.mine-grid td.sy button.ekle{
-  display:block !important;
-  width:100% !important;
-  max-width:none !important;
-  height:30px !important;
-  min-height:30px !important;
-  margin:0 !important;
-  padding:0 4px !important;
-  border-radius:7px;
-}
-#mineTbl.mine-grid td{height:34px !important;padding-top:2px !important;padding-bottom:2px !important}
-#mineTbl.mine-grid td.m input{height:30px !important}
-#mineTbl.mine-grid td.t{padding:0 2px !important}
-#mineTbl.mine-grid tfoot td{height:32px !important}
-@media(max-width:600px){
-  #mineTbl.mine-grid td.sy{padding:2px !important}
-  #mineTbl.mine-grid td.sy button.ekle{height:28px !important;min-height:28px !important}
-}
-
-/* Kırmızı/yeşil durum rozeti makine adının yanında (parantez içinde) */
-#mineTbl td.m{white-space:normal}
-#mineTbl td.m:has(.tn-rozet) input{display:inline-block !important;vertical-align:middle;min-width:0;max-width:60%;padding-right:2px !important}
-#mineTbl td.m .tn-rozet{display:inline-block;vertical-align:middle;margin:0 0 0 2px !important;font-size:12px;line-height:1.2}
-@media(max-width:600px){#mineTbl td.m .tn-rozet{font-size:10.5px}}
-
-/* Gizli sayı kutusu satırı şişiriyordu; sütun genişlikleri yeniden dağıtıldı */
-#mineTbl.mine-grid td.sy .sy-controls>input{display:none !important}
-#mineTbl.mine-grid th:nth-child(1),#mineTbl.mine-grid td.m{width:38% !important}
-#mineTbl.mine-grid th:nth-child(2),#mineTbl.mine-grid th:nth-child(3){width:10% !important}
-#mineTbl.mine-grid th:nth-child(4){width:14% !important}
-#mineTbl.mine-grid th:nth-child(5),#mineTbl.mine-grid td.sy{width:28% !important}
-#mineTbl.mine-grid td{height:34px !important}
-@media(max-width:600px){
-  #mineTbl.mine-grid th:nth-child(1),#mineTbl.mine-grid td.m{width:42% !important}
-  #mineTbl.mine-grid th:nth-child(2),#mineTbl.mine-grid th:nth-child(3){width:9% !important}
-  #mineTbl.mine-grid th:nth-child(4){width:13% !important}
-  #mineTbl.mine-grid th:nth-child(5),#mineTbl.mine-grid td.sy{width:27% !important}
-}
 </style>
 <script>
 (function () {
