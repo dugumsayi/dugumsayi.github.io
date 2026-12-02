@@ -4280,7 +4280,7 @@ function logCizAsil() {
   const box2 = $("logTbl"); box2.textContent = "";
   if (!list.length) { box2.append(el("p", "mut", "Bu tarihte kayıt yok.")); return; }
   const tbl = el("table", "at lg"), head = el("thead"), hr = el("tr"), body = el("tbody");
-  ["SAAT", "KİM", "MAKİNE", "EKLENEN", "TOPLAM", "SÜRE", "DURUM"].concat(isAdmin() ? [""] : []).forEach(h => hr.append(el("th", "", h)));
+  ["SAAT", "KİM", "MAKİNE", "EKLENEN", "TOPLAM", "SÜRE", "DURUM"].concat(isAdmin() ? ["İŞLEM"] : []).forEach(h => hr.append(el("th", "", h)));
   head.append(hr); tbl.append(head);
   const th = toplamHarita();
   // "Aynı makineye daha önce girdin": kullanıcı bu makineye daha önce girmiş, bir önceki girişi başka makineyse ve şimdi geri dönmüşse
@@ -4330,7 +4330,13 @@ function logCizAsil() {
       el("td", "", (adBuyut(l.kullanici) || "?") + (isAdmin() && sm.get(l.user_id) ? " [" + sm.get(l.user_id) + "]" : "") + (l.user_id === myId() ? " (siz)" : "")),
       tdMk, tdE, el("td", "lg-tp", toplamOkYaz(l, hs)), tdS, tdD);
     if (isAdmin()) {
-      const td = el("td", "act"), b = el("button", "sm red", "Sil");
+      const td = el("td", "act");
+      if (!ad && l.yeni != null) {
+        const duz = el("button", "sm", "Düzelt");
+        duz.onclick = () => logDuzelt(l);
+        td.append(duz);
+      }
+      const b = el("button", "sm red", "Sil");
       onayli(b, () => logSil([l.id]));
       td.append(b); tr.append(td);
     }
@@ -4395,6 +4401,25 @@ function onayli(btn, fn) {
     }
     clearTimeout(tm); bekle = false; btn.textContent = ilk; fn();
   };
+}
+async function logDuzelt(l) {
+  if (!isAdmin()) { logMesaj("Sayı düzeltmek için yönetici olmalısınız.", true); return; }
+  if (l.sutun === "makine" || l.yeni == null) { logMesaj("Bu kayıt sayı düzeltmeye uygun değil.", true); return; }
+  const giris = prompt("Bu giriş kaydındaki yanlış sayıyı düzeltin:", String(l.yeni));
+  if (giris === null) return;
+  const yeni = Number(String(giris).replace(",", "."));
+  if (!Number.isFinite(yeni) || yeni < 0) { logMesaj("Geçerli, sıfır veya daha büyük bir sayı girin.", true); return; }
+  if (yeni === Number(l.yeni)) { logMesaj("Sayı değişmedi."); return; }
+  if (!confirm("Kayıttaki sayı " + fmt(Number(l.yeni)) + " yerine " + fmt(yeni) + " olarak düzeltilecek. Kullanıcının toplam sayısı da fark kadar güncellenecek. Devam edilsin mi?")) return;
+  logMesaj("Kayıt düzeltiliyor…");
+  const { error } = await sb.rpc("admin_log_duzelt", { p_id: String(l.id), p_yeni: yeni });
+  if (error) {
+    logMesaj("Kayıt düzeltilemedi: " + error.message +
+      (/could not find|schema cache|does not exist|function/i.test(error.message) ? " — Supabase'de log-duzeltme.sql dosyasını çalıştırın." : ""), true);
+    return;
+  }
+  await logYukle();
+  logMesaj("Giriş kaydı ve kullanıcının toplam sayısı düzeltildi.");
 }
 async function logSil(idler) {
   if (!isAdmin()) { logMesaj("Log silmek için yönetici olmalısınız.", true); return; }
