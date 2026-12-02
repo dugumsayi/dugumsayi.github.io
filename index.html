@@ -6327,6 +6327,129 @@ window.kisiRekorGoster = async function (uid, ad) {
 #ksPanel table.ks td.n{text-align:right;font-weight:600}
 #ksPanel table.ks tbody tr:nth-child(even) td{background:var(--row)}
 #ksPanel table.ks tr.tot td{background:var(--tot);color:#111;font-weight:700}
+
+/* ===== Makine tablosu: kompakt masaüstü + telefona uyumlu ===== */
+#app>.scroll:has(>#mineTbl){
+  width:100%;
+  max-width:900px;
+  margin:0 auto;
+  overflow-x:hidden;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--card);
+  box-shadow:var(--shadow);
+}
+#mineTbl.mine-grid{
+  width:100%!important;
+  max-width:900px;
+  margin:0 auto;
+  table-layout:fixed!important;
+  border-collapse:separate;
+  border-spacing:0;
+}
+#mineTbl.mine-grid th{
+  height:36px;
+  padding:0 7px;
+  font-size:12px;
+  letter-spacing:.035em;
+  white-space:nowrap;
+}
+#mineTbl.mine-grid th:nth-child(1){width:27%;text-align:left;padding-left:12px}
+#mineTbl.mine-grid th:nth-child(2),
+#mineTbl.mine-grid th:nth-child(3){width:11%}
+#mineTbl.mine-grid th:nth-child(4){width:15%}
+#mineTbl.mine-grid th:nth-child(5){width:36%}
+#mineTbl.mine-grid td{
+  height:38px;
+  padding:3px 5px;
+}
+#mineTbl.mine-grid td.m{width:27%;padding-left:8px}
+#mineTbl.mine-grid td.m input{font-size:14px;padding:0 4px}
+#mineTbl.mine-grid td.t{font-size:14px;padding:0 3px}
+#mineTbl.mine-grid td.sy{width:36%;padding:3px 8px!important}
+#mineTbl.mine-grid td.sy .sy-controls{
+  display:flex!important;
+  justify-content:center;
+  align-items:center;
+  min-height:32px!important;
+}
+#mineTbl.mine-grid td.sy button.ekle{
+  width:100%!important;
+  max-width:155px;
+  min-height:32px!important;
+  height:32px!important;
+  margin:0 auto!important;
+  border-radius:8px;
+  font-size:11px!important;
+  letter-spacing:.02em;
+}
+#mineTbl.mine-grid tfoot td{
+  height:36px;
+  font-size:13px;
+  padding:3px 5px;
+}
+@media(max-width:600px){
+  #app>.scroll:has(>#mineTbl){
+    width:100%;
+    max-width:100%;
+    overflow-x:hidden;
+    border-radius:9px;
+  }
+  #mineTbl.mine-grid{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%;
+  }
+  #mineTbl.mine-grid th{
+    height:34px;
+    padding:0 2px;
+    font-size:10px;
+    letter-spacing:0;
+  }
+  #mineTbl.mine-grid th:nth-child(1){width:27%;padding-left:7px}
+  #mineTbl.mine-grid th:nth-child(2),
+  #mineTbl.mine-grid th:nth-child(3){width:11%}
+  #mineTbl.mine-grid th:nth-child(4){width:15%}
+  #mineTbl.mine-grid th:nth-child(5){width:36%}
+  #mineTbl.mine-grid td{
+    height:37px;
+    padding:2px 2px;
+  }
+  #mineTbl.mine-grid td.m{width:27%;padding-left:5px}
+  #mineTbl.mine-grid td.m input{
+    font-size:12px;
+    padding:0 2px;
+    height:32px;
+  }
+  #mineTbl.mine-grid td.t{
+    font-size:12px;
+    padding:0 1px;
+  }
+  #mineTbl.mine-grid td.sy{
+    width:36%;
+    padding:3px 4px!important;
+  }
+  #mineTbl.mine-grid td.sy .sy-controls{
+    min-height:30px!important;
+  }
+  #mineTbl.mine-grid td.sy button.ekle{
+    width:100%!important;
+    max-width:none;
+    min-width:0;
+    height:30px!important;
+    min-height:30px!important;
+    padding:0 2px!important;
+    font-size:9.5px!important;
+    white-space:nowrap;
+    border-radius:7px;
+  }
+  #mineTbl.mine-grid tfoot td{
+    height:34px;
+    font-size:12px;
+    padding:2px;
+  }
+}
+
 </style>
 <script>
 (function () {
