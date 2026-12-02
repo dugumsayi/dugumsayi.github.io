@@ -1720,6 +1720,7 @@ let profil = null, adminList = [], sonBan = "", cikisYapiliyor = false;
 
 const num = v => { const x = parseFloat(String(v ?? "").replace(",", ".")); return isNaN(x) ? 0 : x; };
 const fmt = x => Number.isInteger(x) ? String(x) : String(Math.round(x*100)/100).replace(".", ",");
+const fmtAB = x => (x == null || num(x) === 0) ? "—" : fmt(num(x));
 const rsum = r => COLS.reduce((a,k) => a + num(r[k]), 0);
 const show = v => v == null ? "" : String(v).replace(".", ",");
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -2040,7 +2041,7 @@ function satirEkle(r) {
     const row = myRow(); if (!row) { msg("Satır henüz hazır değil, birkaç saniye sonra tekrar deneyin."); return; }
     const hedef = abModu(row) ? "n3" : "n1";
     row[hedef] = Math.round((num(row[hedef]) + v) * 1e6) / 1e6;
-    iSayi.value = ""; ta.textContent = row.n2 != null ? fmt(num(row.n1)) : "—"; tb.textContent = row.n2 != null ? fmt(num(row.n2)) : "—"; tt.textContent = fmt(rsum(row)); mineToplamGuncelle(); renderShared();
+    iSayi.value = ""; ta.textContent = row.n2 != null ? fmtAB(row.n1) : "—"; tb.textContent = row.n2 != null ? fmtAB(row.n2) : "—"; tt.textContent = fmt(rsum(row)); mineToplamGuncelle(); renderShared();
     kirli[r] = true; clearTimeout(otoTimer[r]); save(r).then(() => tabloDoluKontrol());
   };
   const abKaydet = () => {
@@ -2056,7 +2057,7 @@ function satirEkle(r) {
       row.n1=Math.round((num(row.n1)+av)*1e6)/1e6;
       row.n2=Math.round((num(row.n2)+bv)*1e6)/1e6;
     }
-    ta.textContent=fmt(num(row.n1)); tb.textContent=fmt(num(row.n2)); tt.textContent=fmt(rsum(row)); mineToplamGuncelle(); renderShared();
+    ta.textContent=fmtAB(row.n1); tb.textContent=fmtAB(row.n2); tt.textContent=fmt(rsum(row)); mineToplamGuncelle(); renderShared();
     kirli[r]=true; clearTimeout(otoTimer[r]);
     save(r).then(()=>tabloDoluKontrol()).then(() => {
       const mesaj = abDuzeltmeModu ? "A/B sayıları düzeltildi." : "Girilen sayılar mevcut toplama eklendi.";
@@ -2226,8 +2227,8 @@ function fillMine() {
     const row = rows.find(x => x.user_id === myId() && x.satir === r); if (!row) continue;
     const f = myInputs[r];
     if (document.activeElement !== f[0]) f[0].value = row.name || ""; else row.name = f[0].value;
-    myA[r].textContent = row.n2 != null ? fmt(num(row.n1)) : "—";
-    myB[r].textContent = row.n2 != null ? fmt(num(row.n2)) : "—";
+    myA[r].textContent = row.n2 != null ? fmtAB(row.n1) : "—";
+    myB[r].textContent = row.n2 != null ? fmtAB(row.n2) : "—";
     myTot[r].textContent = fmt(rsum(row));
     const pair=myInputs[r]; if(pair && pair.ab){ const [panel,a,b]=pair.ab; if(row.n2!=null){ panel.classList.add("acik"); if(document.activeElement!==a) a.value=show(row.n1); if(document.activeElement!==b) b.value=show(row.n2); } }
   }
