@@ -2798,7 +2798,16 @@ async function kaydet(r) {
   try {
     const { error } = await sb.from("sayilar").upsert([body], { onConflict: "user_id,tarih,vno,satir" });
     if (error) { kirli[r] = true; offlineSatirKaydet(row); msg("Sunucuya ulaşılamadı. Kayıt cihazda bekletildi: " + error.message); }
-    else { kirli[r] = false; msg("Otomatik kaydedildi. Değişiklikler herkeste görünür."); cacheYaz(); logYukle(); }
+    else {
+      kirli[r] = false;
+      cacheYaz();
+      // Sunucuya yazılan son değeri kişisel tablo, kullanıcı kartları ve genel toplamda
+      // aynı kaynaktan yeniden çiz. Diğer cihazlar sayilar-canli Realtime kanalından yükler.
+      renderShared();
+      mineToplamGuncelle();
+      msg("Otomatik kaydedildi. Sayılar kişisel tabloda, kullanıcı tablolarında ve genel toplamda güncellendi.");
+      logYukle();
+    }
   } catch (_) { kirli[r] = true; offlineSatirKaydet(row); msg("Bağlantı kesildi. Kayıt cihazda saklandı; internet gelince gönderilecek."); }
 }
 
