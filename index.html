@@ -6450,6 +6450,38 @@ window.kisiRekorGoster = async function (uid, ad) {
   }
 }
 
+
+/* ===== SAYI EKLE sütunu: fazla boşluk düzeltmesi (en sonda, diğer kuralları ezer) ===== */
+#mineTbl.mine-grid td.sy{
+  display:table-cell !important;
+  vertical-align:middle !important;
+  height:34px !important;
+  padding:2px 3px !important;
+}
+#mineTbl.mine-grid td.sy .sy-controls{
+  display:block !important;
+  height:auto !important;
+  min-height:0 !important;
+  width:100% !important;
+}
+#mineTbl.mine-grid td.sy button.ekle{
+  display:block !important;
+  width:100% !important;
+  max-width:none !important;
+  height:30px !important;
+  min-height:30px !important;
+  margin:0 !important;
+  padding:0 4px !important;
+  border-radius:7px;
+}
+#mineTbl.mine-grid td{height:34px !important;padding-top:2px !important;padding-bottom:2px !important}
+#mineTbl.mine-grid td.m input{height:30px !important}
+#mineTbl.mine-grid td.t{padding:0 2px !important}
+#mineTbl.mine-grid tfoot td{height:32px !important}
+@media(max-width:600px){
+  #mineTbl.mine-grid td.sy{padding:2px !important}
+  #mineTbl.mine-grid td.sy button.ekle{height:28px !important;min-height:28px !important}
+}
 </style>
 <script>
 (function () {
