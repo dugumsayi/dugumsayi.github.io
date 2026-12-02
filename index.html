@@ -1720,7 +1720,7 @@ let profil = null, adminList = [], sonBan = "", cikisYapiliyor = false;
 
 const num = v => { const x = parseFloat(String(v ?? "").replace(",", ".")); return isNaN(x) ? 0 : x; };
 const fmt = x => Number.isInteger(x) ? String(x) : String(Math.round(x*100)/100).replace(".", ",");
-const fmtAB = x => (x == null || num(x) === 0) ? "—" : fmt(num(x));
+const fmtAB = x => x == null || String(x).trim() === "" ? "—" : fmt(num(x));
 const rsum = r => COLS.reduce((a,k) => a + num(r[k]), 0);
 const show = v => v == null ? "" : String(v).replace(".", ",");
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -1998,7 +1998,7 @@ function satirEkle(r) {
     ab.classList.remove("acik");
     abHolder.append(ab);
   };
-  const abModu = row => !!row && row.n2 != null;
+  const abModu = row => !!row && (row.n1 != null || row.n2 != null);
   const abAc = row => {
     if (gorAyar.abAGiris === false && gorAyar.abBGiris === false) { msg("A ve B sayı girişleri yönetici tarafından kapatılmış."); return; }
     document.querySelectorAll(".ab-modal-overlay").forEach(x => x.remove());
@@ -2041,22 +2041,17 @@ function satirEkle(r) {
     const row = myRow(); if (!row) { msg("Satır henüz hazır değil, birkaç saniye sonra tekrar deneyin."); return; }
     const hedef = abModu(row) ? "n3" : "n1";
     row[hedef] = Math.round((num(row[hedef]) + v) * 1e6) / 1e6;
-    iSayi.value = ""; ta.textContent = row.n2 != null ? fmtAB(row.n1) : "—"; tb.textContent = row.n2 != null ? fmtAB(row.n2) : "—"; tt.textContent = fmt(rsum(row)); mineToplamGuncelle(); renderShared();
+    iSayi.value = ""; ta.textContent = fmtAB(row.n1); tb.textContent = fmtAB(row.n2); tt.textContent = fmt(rsum(row)); mineToplamGuncelle(); renderShared();
     kirli[r] = true; clearTimeout(otoTimer[r]); save(r).then(() => tabloDoluKontrol());
   };
   const abKaydet = () => {
     const row=myRow(); if(!row) return;
     const a=gorAyar.abAGiris === false ? "" : iA.value.trim(), b=gorAyar.abBGiris === false ? "" : iB.value.trim();
     if(a==="" && b==="") { msg(abDuzeltmeModu ? "Düzeltilecek A veya B değerini girin." : "Eklenecek A veya B sayısını girin."); return; }
-    const av=a===""?0:parseFloat(a.replace(",",".")), bv=b===""?0:parseFloat(b.replace(",","."));
-    if(!Number.isFinite(av)||!Number.isFinite(bv)||av<0||bv<0){ msg("A ve B için sıfır veya daha büyük geçerli sayılar girin."); return; }
-    if (abDuzeltmeModu) {
-      row.n1=Math.round(av*1e6)/1e6;
-      row.n2=Math.round(bv*1e6)/1e6;
-    } else {
-      row.n1=Math.round((num(row.n1)+av)*1e6)/1e6;
-      row.n2=Math.round((num(row.n2)+bv)*1e6)/1e6;
-    }
+    const av=a===""?null:parseFloat(a.replace(",",".")), bv=b===""?null:parseFloat(b.replace(",","."));
+    if((av!==null&&(!Number.isFinite(av)||av<0))||(bv!==null&&(!Number.isFinite(bv)||bv<0))){ msg("A ve B için sıfır veya daha büyük geçerli sayılar girin."); return; }
+    if (av !== null) row.n1 = abDuzeltmeModu ? Math.round(av*1e6)/1e6 : Math.round((num(row.n1)+av)*1e6)/1e6;
+    if (bv !== null) row.n2 = abDuzeltmeModu ? Math.round(bv*1e6)/1e6 : Math.round((num(row.n2)+bv)*1e6)/1e6;
     ta.textContent=fmtAB(row.n1); tb.textContent=fmtAB(row.n2); tt.textContent=fmt(rsum(row)); mineToplamGuncelle(); renderShared();
     kirli[r]=true; clearTimeout(otoTimer[r]);
     save(r).then(()=>tabloDoluKontrol()).then(() => {
@@ -2208,29 +2203,30 @@ $("mine").addEventListener("focusout", e => { if (!$("mine").contains(e.relatedT
 // Giriş tablosunun altındaki genel toplam (tüm satırların toplamı)
 function mineToplamGuncelle() {
   const el0 = document.getElementById("mineToplam"); if (!el0) return;
-  let t = 0, a = 0, b = 0;
+  let t = 0, a = 0, b = 0, aVar = false, bVar = false;
   try {
     rows.forEach(x => {
       if (x.user_id === myId() && x.satir < N) {
         t += rsum(x);
-        if (x.n2 != null) { a += num(x.n1); b += num(x.n2); }
+        if (x.n1 != null && String(x.n1).trim() !== "") { aVar = true; a += num(x.n1); }
+        if (x.n2 != null && String(x.n2).trim() !== "") { bVar = true; b += num(x.n2); }
       }
     });
   } catch (e) {}
   el0.textContent = fmt(Math.round(t * 1e6) / 1e6);
   const ea = document.getElementById("mineAToplam"), eb = document.getElementById("mineBToplam");
-  if (ea) ea.textContent = fmt(Math.round(a * 1e6) / 1e6);
-  if (eb) eb.textContent = fmt(Math.round(b * 1e6) / 1e6);
+  if (ea) ea.textContent = aVar ? fmt(Math.round(a * 1e6) / 1e6) : "—";
+  if (eb) eb.textContent = bVar ? fmt(Math.round(b * 1e6) / 1e6) : "—";
 }
 function fillMine() {
   for (let r = 0; r < N; r++) {
     const row = rows.find(x => x.user_id === myId() && x.satir === r); if (!row) continue;
     const f = myInputs[r];
     if (document.activeElement !== f[0]) f[0].value = row.name || ""; else row.name = f[0].value;
-    myA[r].textContent = row.n2 != null ? fmtAB(row.n1) : "—";
-    myB[r].textContent = row.n2 != null ? fmtAB(row.n2) : "—";
+    myA[r].textContent = fmtAB(row.n1);
+    myB[r].textContent = fmtAB(row.n2);
     myTot[r].textContent = fmt(rsum(row));
-    const pair=myInputs[r]; if(pair && pair.ab){ const [panel,a,b]=pair.ab; if(row.n2!=null){ panel.classList.add("acik"); if(document.activeElement!==a) a.value=show(row.n1); if(document.activeElement!==b) b.value=show(row.n2); } }
+    const pair=myInputs[r]; if(pair && pair.ab){ const [panel,a,b]=pair.ab; if(row.n1!=null || row.n2!=null){ panel.classList.add("acik"); if(document.activeElement!==a) a.value=show(row.n1); if(document.activeElement!==b) b.value=show(row.n2); } }
   }
   mineToplamGuncelle();
   siralaMine();
@@ -2681,8 +2677,10 @@ function renderShared() {
       const nm = (r.name || "").trim() || "(adsız)";
       const key = nm.toLocaleLowerCase("tr");
       let g = makineGruplari.get(key);
-      if (!g) { g = { name: nm, total: 0, a: 0, b: 0, ab: false, satir: r.satir }; makineGruplari.set(key, g); }
-      g.total += rsum(r); if (r.n2 != null) { g.ab=true; g.a+=num(r.n1); g.b+=num(r.n2); }
+      if (!g) { g = { name: nm, total: 0, a: 0, b: 0, aHas: false, bHas: false, satir: r.satir }; makineGruplari.set(key, g); }
+      g.total += rsum(r);
+      if (r.n1 != null && String(r.n1).trim() !== "") { g.aHas = true; g.a += num(r.n1); }
+      if (r.n2 != null && String(r.n2).trim() !== "") { g.bHas = true; g.b += num(r.n2); }
       g.satir = Math.min(g.satir, r.satir);
     });
     const list = [...makineGruplari.values()].sort((a, b) => adKar(a.name, b.name) || a.satir - b.satir);
@@ -2702,10 +2700,11 @@ function renderShared() {
     list.forEach(r => {
       const tr = el("tr"), s = r.total; total += s;
       const nm = r.name, key = nm.toLocaleLowerCase("tr");
-      const cur = agg.get(key) || { nm, s: 0, a: 0, b: 0, ab: false }; cur.s += s; if(r.ab){cur.ab=true;cur.a+=r.a;cur.b+=r.b;} agg.set(key, cur);
+      const cur = agg.get(key) || { nm, s: 0, a: 0, b: 0, aHas: false, bHas: false }; cur.s += s;
+      if(r.aHas){cur.aHas=true;cur.a+=r.a;} if(r.bHas){cur.bHas=true;cur.b+=r.b;} agg.set(key, cur);
       tr.append(el("td", "sn", nm === "(adsız)" ? "" : nm));
-      if (aTablo) tr.append(el("td", "t", r.ab ? fmt(r.a) : "—"));
-      if (bTablo) tr.append(el("td", "t", r.ab ? fmt(r.b) : "—"));
+      if (aTablo) tr.append(el("td", "t", r.aHas ? fmt(r.a) : "—"));
+      if (bTablo) tr.append(el("td", "t", r.bHas ? fmt(r.b) : "—"));
       tr.append(el("td", "t", fmt(s))); body.append(tr);
     });
     const ft = el("tr", "tot");
@@ -2736,11 +2735,13 @@ function renderShared() {
     const TN = tonajHazir(), kt = TN ? tonajToplamlari(agg) : {}, R = TN ? tonajRapor(kt) : null;
     (TN ? ["MAKİNE","A","B","TOPLAM","GEREKEN","DURUM"] : ["MAKİNE","A","B","TOPLAM"]).forEach(h => hr.append(el("th", "", h))); head.append(hr); tbl.append(head);
     [...agg.values()].sort((a, b) => adKar(a.nm === "(adsız)" ? "" : a.nm, b.nm === "(adsız)" ? "" : b.nm)).forEach(x => {
-      const tr = el("tr"); tr.append(el("td", "sn", x.nm), el("td", "t", x.ab?fmt(x.a):"—"), el("td", "t", x.ab?fmt(x.b):"—"), el("td", "t", fmt(x.s)));
+      const tr = el("tr"); tr.append(el("td", "sn", x.nm), el("td", "t", x.aHas?fmt(x.a):"—"), el("td", "t", x.bHas?fmt(x.b):"—"), el("td", "t", fmt(x.s)));
       if (TN) { const d = tonajDurum(x.nm, kt); tr.append(el("td", "t", d.gereken == null ? "" : fmt(d.gereken)), el("td", "tn-d " + d.sinif, d.metin)); }
       body.append(tr);
     });
-    const ft = el("tr", "tot"); ft.append(el("td", "", "GENEL TOPLAM"), el("td", "", ""), el("td", "", ""), el("td", "", fmt(grand)));
+    const aGrand = [...agg.values()].filter(x => x.aHas).reduce((v,x) => v+x.a, 0), bGrand = [...agg.values()].filter(x => x.bHas).reduce((v,x) => v+x.b, 0);
+    const aVar = [...agg.values()].some(x => x.aHas), bVar = [...agg.values()].some(x => x.bHas);
+    const ft = el("tr", "tot"); ft.append(el("td", "", "GENEL TOPLAM"), el("td", "", aVar ? fmt(aGrand) : "—"), el("td", "", bVar ? fmt(bGrand) : "—"), el("td", "", fmt(grand)));
     if (TN) ft.append(el("td", "", fmt(R.topGer)), el("td", "", R.eksik.length ? R.eksik.length + " makine eksik" : "✓ Tamam"));
     body.append(ft);
     tbl.append(body); ab.append(tbl);
