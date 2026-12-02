@@ -1253,6 +1253,43 @@ html.hz-kilit .sohbet-panel {
   #mineTbl.mine-grid td.t{font-size:13px;padding:0 2px}
 }
 
+
+/* SAYI EKLE hücresinde yazılabilir boş alan bırakma; tüm hücre buton olsun */
+#mineTbl td.sy,
+#mineTbl td.sy .sy-controls{
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+}
+#mineTbl td.sy{
+  padding:4px !important;
+  cursor:default !important;
+}
+#mineTbl td.sy .sy-controls{
+  display:block !important;
+  pointer-events:auto !important;
+}
+#mineTbl td.sy button.ekle{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
+  min-height:36px !important;
+  height:36px !important;
+  margin:0 !important;
+  padding:0 10px !important;
+  white-space:nowrap !important;
+}
+#mineTbl td.sy input{
+  display:none !important;
+}
+#mineTbl td.sy,
+#mineTbl td.sy *:not(button){
+  user-select:none;
+}
+
 </style>
 </head>
 <body>
@@ -1943,6 +1980,8 @@ function satirEkle(r) {
   const tdS = el("td", "sy"), syControls = el("div", "sy-controls"), iSayi = el("input"), btnABAc = el("button", "ekle", "SAYI EKLE");
   // Gizli alan, mevcut hızlı giriş/klavye kısayollarıyla geriye dönük uyumluluk için korunur.
   iSayi.type = "text"; iSayi.inputMode = "decimal"; iSayi.placeholder = ""; iSayi.style.display = "none";
+  iSayi.tabIndex = -1; iSayi.readOnly = true; iSayi.setAttribute("aria-hidden", "true");
+  tdS.contentEditable = "false"; syControls.contentEditable = "false";
   btnABAc.type = "button"; btnABAc.title = "A ve B taraflarına sayı girişi";
   syControls.append(iSayi,btnABAc); tdS.append(syControls);
   const ab = el("div", "ab-giris"), labA = el("label", "", "A tarafı"), labB = el("label", "", "B tarafı");
