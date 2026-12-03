@@ -1523,7 +1523,7 @@ html.hz-kilit .sohbet-panel {
   <div id="hedefKutu" class="hedef-kutu hide"><div class="sec-head" id="hedefHead"><h3>Hedef takibi</h3></div></div>
   <div class="bar"><button id="satirBtn" type="button" class="alt sm">+ Satır ekle</button><button id="satirSilBtn" type="button" class="alt sm">− Satır sil</button><button id="sayiSil" type="button" class="red sm">Sayıları sil (makine adları kalır)</button></div>
   <p id="gonderNot" class="mut hide">✓ Tablonuzu resim olarak kaydettiniz; bu vardiyanın tablosu donduruldu. Artık hiçbir değişiklik yapılamaz.</p>
-  <div class="scroll"><table id="mineTbl"><thead><tr><th>MAKİNE</th><th>TOPLAM</th><th class="tablet-kolon">ATILAN</th><th class="tablet-kolon">OKUNMAYAN</th><th>SAYI EKLE</th></tr></thead><tbody id="mine"></tbody><tfoot><tr class="tot"><td>TOPLAM</td><td id="mineToplam">0</td><td class="tablet-kolon" id="mineAtilanToplam">0</td><td class="tablet-kolon" id="mineOkunmayanToplam">0</td><td></td></tr></tfoot></table></div>
+  <div class="scroll"><table id="mineTbl"><thead><tr><th>MAKİNE</th><th>TOPLAM</th><th class="tablet-kolon">OKUNAN</th><th class="tablet-kolon">OKUNMAYAN</th><th>SAYI EKLE</th></tr></thead><tbody id="mine"></tbody><tfoot><tr class="tot"><td>TOPLAM</td><td id="mineToplam">0</td><td class="tablet-kolon" id="mineAtilanToplam">0</td><td class="tablet-kolon" id="mineOkunmayanToplam">0</td><td></td></tr></tfoot></table></div>
 </div>
 
 <section class="panel" id="gunPanel">
@@ -1922,7 +1922,7 @@ function satirEkle(r) {
   // TOPLAM
   const tt = el("td", "t", "0"); tr.append(tt); myTot.push(tt);
   const tdAtilan = el("td", "tablet-kolon"), iAtilan = el("input", "tablet-sayi");
-  iAtilan.type = "number"; iAtilan.min = "0"; iAtilan.step = "1"; iAtilan.inputMode = "numeric"; iAtilan.placeholder = "Atılan";
+  iAtilan.type = "number"; iAtilan.min = "0"; iAtilan.step = "1"; iAtilan.inputMode = "numeric"; iAtilan.placeholder = "Okunan";
   const tdOkunmayan = el("td", "tablet-kolon tablet-fark", "0");
   iAtilan.onchange = () => {
     const row = myRow(); if (!row) return;
