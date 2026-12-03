@@ -561,11 +561,19 @@ html.hz-kilit,html.hz-kilit body{overflow:hidden}
 /* ===== Kullanıcı kartı: tablo solda, giriş özeti (chip'ler) yanında ===== */
 .ugrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,640px),1fr))}
 .u-row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-.u-sol{flex:0 0 300px;max-width:100%;min-width:0}
+ .u-sol{flex:1 1 100%;width:100%;max-width:100%;min-width:0}
+.u-sol .scroll{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.u-sol table{width:100%;min-width:420px;table-layout:fixed}
+.u-sol th,.u-sol td{padding-left:8px;padding-right:8px}
 .u-sol>button{margin-top:10px}
-.u-ozet{flex:1 1 260px;min-width:0}
+.u-ozet{flex:1 1 100%;width:100%;min-width:0}
 .u-ozet .oz-chips{margin-top:0}
-@media (max-width:600px){.ugrid{grid-template-columns:minmax(0,1fr)}.u-sol{flex:1 1 100%}}
+.ucard.tiklanabilir{width:100%;min-width:0}
+@media (max-width:600px){
+  .ugrid{grid-template-columns:minmax(0,1fr)}
+  .u-sol{flex:1 1 100%;width:100%}
+  .u-sol table{min-width:390px}
+}
 
 /* Şu an içinde bulunulan vardiya butonu: belirgin neon yanıp sönme */
 @keyframes vYan{
@@ -1225,6 +1233,120 @@ html.hz-kilit .sohbet-panel {
 .ab-modal-card .ab-giris button{grid-column:1/-1 !important;display:block !important;width:100% !important;min-height:42px !important;height:auto !important;margin:4px 0 0 !important;white-space:normal !important;line-height:1.25 !important}
 .ab-modal-card .ab-giris .ab-mini{grid-column:1/-1 !important;margin:0 !important;color:#c1ccdc !important;font-size:11px !important}
 
+
+/* MOBİL: Giriş ve kişisel kullanıcı tabloları kaydırma olmadan ekrana sığar */
+@media (max-width: 600px) {
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden !important;
+  }
+  body { padding-left: 6px !important; padding-right: 6px !important; }
+
+  /* Kişisel tablolar ve ana giriş tablosu: yatay kaydırma kapalı */
+  #app .scroll,
+  .u-sol .scroll,
+  #users .scroll,
+  #agg .scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+  #app .scroll table,
+  .u-sol table,
+  #users table,
+  #agg table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+  }
+
+  /* Başlık ve hücre metinleri dar sütunlara uyum sağlar */
+  #app th, #app td,
+  .u-sol th, .u-sol td,
+  #users th, #users td,
+  #agg th, #agg td {
+    min-width: 0 !important;
+    padding-left: 3px !important;
+    padding-right: 3px !important;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  /* Giriş tablosu: MAKİNE / TOPLAM / SAYI EKLE */
+  #app th:nth-child(1) { width: 23% !important; }
+  #app th:nth-child(2) { width: 17% !important; }
+  #app th:last-child { width: 60% !important; }
+  #app td.m { min-width: 0 !important; }
+  #app th { font-size: 10px !important; line-height: 1.15; white-space: normal !important; }
+  #app td { font-size: 12px !important; }
+  #app td.sy {
+    grid-template-columns: minmax(0,1fr) 27px 30px !important;
+    gap: 2px !important;
+    padding: 3px 2px !important;
+    white-space: normal !important;
+  }
+  #app td.sy > input,
+  #app td.sy .sy-controls > input {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 13px !important;
+    padding: 0 2px !important;
+  }
+  #app td.sy > button.ekle,
+  #app td.sy > button.ab-toggle,
+  #app td.sy .sy-controls > button {
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+  }
+
+  /* Tablet sütunları açılırsa beş sütun da aynı ekrana sığar */
+  body.tablet-okunmayan-acik #app th:nth-child(1) { width: 18% !important; }
+  body.tablet-okunmayan-acik #app th:nth-child(2) { width: 12% !important; }
+  body.tablet-okunmayan-acik #app th:nth-child(3) { width: 14% !important; }
+  body.tablet-okunmayan-acik #app th:nth-child(4) { width: 14% !important; }
+  body.tablet-okunmayan-acik #app th:nth-child(5) { width: 42% !important; }
+
+  /* Kişisel kullanıcı tablosu: tüm sütunlar eşit ve okunabilir ölçüde */
+  .u-sol table th, .u-sol table td,
+  #users table th, #users table td,
+  #agg table th, #agg table td {
+    height: auto !important;
+    min-width: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  .u-sol table th:first-child, .u-sol table td:first-child,
+  #users table th:first-child, #users table td:first-child,
+  #agg table th:first-child, #agg table td:first-child {
+    width: 27% !important;
+  }
+  .u-sol table th:not(:first-child), .u-sol table td:not(:first-child),
+  #users table th:not(:first-child), #users table td:not(:first-child),
+  #agg table th:not(:first-child), #agg table td:not(:first-child) {
+    width: auto !important;
+  }
+  .u-sol td.sn, #users td.sn, #agg td.sn {
+    min-width: 0 !important;
+    padding-left: 3px !important;
+    padding-right: 3px !important;
+    font-size: 11px !important;
+  }
+
+  /* Kartların ve sayfa bölümlerinin dışarı taşmasını önle */
+  .ucard, .u-row, .u-sol, .u-ozet, .ugrid, #app {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1519,7 +1641,7 @@ html.hz-kilit .sohbet-panel {
 
 <div id="yeniVardBar" class="hide" style="margin:8px 0;padding:10px 12px;border:1px solid var(--line,#3b4a60);border-radius:10px"><span id="yeniVardMetin"></span> <button id="yeniVardGec" type="button" class="sm">Yeni tabloya geç</button></div>
 <div id="app" class="hide">
-  <div class="sec-head" id="appHead"><h2>Benim girişlerim (bugün)</h2></div>
+  <div class="sec-head" id="appHead"><h2>Giriş Tablosu</h2></div>
   <div id="hedefKutu" class="hedef-kutu hide"><div class="sec-head" id="hedefHead"><h3>Hedef takibi</h3></div></div>
   <div class="bar"><button id="satirBtn" type="button" class="alt sm">+ Satır ekle</button><button id="satirSilBtn" type="button" class="alt sm">− Satır sil</button><button id="sayiSil" type="button" class="red sm">Sayıları sil (makine adları kalır)</button></div>
   <p id="gonderNot" class="mut hide">✓ Tablonuzu resim olarak kaydettiniz; bu vardiyanın tablosu donduruldu. Artık hiçbir değişiklik yapılamaz.</p>
@@ -1527,7 +1649,7 @@ html.hz-kilit .sohbet-panel {
 </div>
 
 <section class="panel" id="gunPanel">
-  <div class="sec-head"><h2>Kullanıcıların tabloları</h2><div class="bar"><input type="date" id="tarih"><button id="bugunBtn" class="alt">Bugün</button><span id="gunAd"></span></div></div>
+  <div class="sec-head"><h2>Giriş Tabloları</h2><div class="bar"><input type="date" id="tarih"><button id="bugunBtn" class="alt">Bugün</button><span id="gunAd"></span></div></div>
   <div id="benimGun" class="oz-card benim-gun"></div>
   <div class="bar" id="vnoSekme"></div>
   <p id="genel" class="mut"></p>
@@ -2636,7 +2758,7 @@ function renderShared() {
     card.dataset.uid = uid; card.dataset.ad = u.ad || "";
     card.title = "Kişisel rekor ve özeti görmek için dokunun";
     card.onclick = (e) => { if (e.target.closest("button")) return; try { window.kisiRekorGoster(uid, u.ad || ""); } catch (err) { console.error(err); } };
-    card.append(el("h3", "", u.ad + (uid === myId() ? " (siz)" : "")));
+    card.append(el("h3", "", (u.ad || "Kullanıcı") + (uid === myId() ? " (siz)" : "") + " — Giriş Tablosu"));
     // Hiç sayı girilmemiş tablo (yalnızca makine adı olan veya boş) diğer kişilere gösterilmez.
     // Kontrol, birleştirilmiş satırlar üzerinde değil gerçek kayıt satırları üzerinde yapılmalı.
     if (!hamListe.length || !hamListe.some(r => COLS.some(k => r[k] != null && String(r[k]).trim() !== "") || r.atilan != null)) return;
