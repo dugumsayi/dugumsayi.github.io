@@ -1347,6 +1347,89 @@ html.hz-kilit .sohbet-panel {
   }
 }
 
+
+/* MOBİL SON DÜZEN: Makine adı okunur, sayı başlıkları tam görünür */
+@media (max-width: 600px) {
+  #app .scroll { overflow-x: hidden !important; }
+  #app #mineTbl {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+  }
+  #app #mineTbl th,
+  #app #mineTbl td {
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+
+  /* MAKİNE sütunu daha dar; "Makine adı" giriş ipucu görünür */
+  #app #mineTbl th:nth-child(1),
+  #app #mineTbl td:nth-child(1) { width: 17% !important; }
+  #app #mineTbl td.m input {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 0 2px !important;
+    font-size: 10px !important;
+    text-align: center !important;
+  }
+
+  /* TOPLAM ve OKUNMAYAN başlıklarına daha fazla alan */
+  #app #mineTbl th:nth-child(2),
+  #app #mineTbl td:nth-child(2) { width: 14% !important; }
+  #app #mineTbl th:nth-child(3),
+  #app #mineTbl td:nth-child(3) { width: 16% !important; }
+  #app #mineTbl th:nth-child(4),
+  #app #mineTbl td:nth-child(4) { width: 19% !important; }
+  #app #mineTbl th:nth-child(5),
+  #app #mineTbl td:nth-child(5) { width: 34% !important; }
+
+  #app #mineTbl th {
+    font-size: 9px !important;
+    line-height: 1.15 !important;
+    text-align: center !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+  #app #mineTbl td {
+    font-size: 11px !important;
+    text-align: center !important;
+  }
+  #app #mineTbl td.tablet-kolon input {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    font-size: 11px !important;
+    padding: 0 1px !important;
+  }
+  #app #mineTbl td.sy {
+    padding: 3px 1px !important;
+  }
+  #app #mineTbl td.sy .sy-controls {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) 25px 29px !important;
+    gap: 2px !important;
+    min-width: 0 !important;
+  }
+  #app #mineTbl td.sy .sy-controls input {
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 11px !important;
+    padding: 0 2px !important;
+  }
+  #app #mineTbl td.sy .sy-controls button {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    font-size: 10px !important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -2694,7 +2777,7 @@ function tonajPanelCiz(kap, R) {
   }
   if (atilmis.length) {
     const t = el("table", "tn-gt"), h = el("tr");
-    ["MAKİNE", "GEREKEN", "ATILAN", "FARK", "BENİM", "DURUM"].forEach(x => h.append(el("th", "", x))); t.append(h);
+    ["MAKİNE", "GEREKEN", "OKUNAN", "FARK", "BENİM", "DURUM"].forEach(x => h.append(el("th", "", x))); t.append(h);
     atilmis.forEach(x => {
       const r = el("tr", x.f > 0 ? "tn-satir-kotu" : "tn-satir-iyi" + ((ben[x.k] || 0) > 0 ? " tn-ben" : ""));
       if (x.f > 0 && (ben[x.k] || 0) > 0) r.classList.add("tn-ben");
@@ -2764,7 +2847,7 @@ function renderShared() {
     if (!hamListe.length || !hamListe.some(r => COLS.some(k => r[k] != null && String(r[k]).trim() !== "") || r.atilan != null)) return;
     const wrap = el("div", "scroll"), tbl = el("table"), head = el("thead"), hr = el("tr");
     const aTablo = gorAyar.abATablo !== false, bTablo = gorAyar.abBTablo !== false, tabletAcik = gorAyar.tabletOkunmayan === true;
-    ["MAKİNE"].concat(aTablo ? ["A"] : [], bTablo ? ["B"] : [], ["TOPLAM"], tabletAcik ? ["ATILAN", "OKUNMAYAN"] : []).forEach(h => hr.append(el("th", "", h)));
+    ["MAKİNE"].concat(aTablo ? ["A"] : [], bTablo ? ["B"] : [], ["TOPLAM"], tabletAcik ? ["OKUNAN", "OKUNMAYAN"] : []).forEach(h => hr.append(el("th", "", h)));
     head.append(hr); tbl.append(head);
     const body = el("tbody"); let total = 0;
     list.forEach(r => {
@@ -2802,7 +2885,7 @@ function renderShared() {
   if (agg.size) {
     const tbl = el("table"), head = el("thead"), hr = el("tr"), body = el("tbody");
     const TN = tonajHazir(), kt = TN ? tonajToplamlari(agg) : {}, R = TN ? tonajRapor(kt) : null;
-    (TN ? ["MAKİNE","A","B","TOPLAM","GEREKEN","DURUM"] : ["MAKİNE","A","B","TOPLAM"]).concat(gorAyar.tabletOkunmayan ? ["ATILAN","OKUNMAYAN"] : []).forEach(h => hr.append(el("th", "", h))); head.append(hr); tbl.append(head);
+    (TN ? ["MAKİNE","A","B","TOPLAM","GEREKEN","DURUM"] : ["MAKİNE","A","B","TOPLAM"]).concat(gorAyar.tabletOkunmayan ? ["OKUNAN","OKUNMAYAN"] : []).forEach(h => hr.append(el("th", "", h))); head.append(hr); tbl.append(head);
     [...agg.values()].sort((a, b) => adKar(a.nm === "(adsız)" ? "" : a.nm, b.nm === "(adsız)" ? "" : b.nm)).forEach(x => {
       const tr = el("tr"); tr.append(el("td", "sn", x.nm), el("td", "t", x.ab?fmt(x.a):"—"), el("td", "t", x.ab?fmt(x.b):"—"), el("td", "t", fmt(x.s)));
       if (TN) { const d = tonajDurum(x.nm, kt); tr.append(el("td", "t", d.gereken == null ? "" : fmt(d.gereken)), el("td", "tn-d " + d.sinif, d.metin)); }
