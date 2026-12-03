@@ -2452,8 +2452,9 @@ function tabletSatirGuncelle(r) {
   const cell = myOkunmayanCells[r]; if (!row || !cell) return;
   if (row.atilan == null || row.atilan === "") { cell.textContent = "—"; cell.classList.remove("tamam"); return; }
   const fark = Number(row.atilan) - rsum(row);
-  cell.textContent = fark > 0 ? fmt(fark) : (fark < 0 ? fmt(fark) + " fazla" : "0");
-  cell.classList.toggle("tamam", fark <= 0);
+  // Negatif farkı eksi işareti olmadan göster; eksik/fazla durumunda hücre kırmızı kalsın.
+  cell.textContent = fark < 0 ? fmt(Math.abs(fark)) : fmt(fark);
+  cell.classList.toggle("tamam", fark === 0);
 }
 // Giriş tablosunun altındaki genel toplam (tüm satırların toplamı)
 function mineToplamGuncelle() {
