@@ -129,6 +129,9 @@ button.grn{background:#2a9d4a}
 /* Paylaşılan tablolarda MAKİNE ve SAYI sütunları eşit genişlikte */
 #agg table,#users table{table-layout:fixed;width:100%;max-width:100%}
 #agg th,#agg td,#users th,#users td{width:auto;min-width:0}
+.tablet-kolon{display:none}body.tablet-okunmayan-acik .tablet-kolon{display:table-cell}
+.tablet-sayi{width:76px;max-width:100%;height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);text-align:center;font:inherit;padding:3px}
+.tablet-fark{font-weight:800;color:#dc2626;white-space:nowrap}.tablet-fark.tamam{color:#16a34a}
 /* ===== Profesyonel tema ===== */
 td.sy{min-width:200px;white-space:nowrap}
 td.sy input{width:calc(100% - 46px)}
@@ -1291,6 +1294,7 @@ html.hz-kilit .sohbet-panel {
     <button type="button" role="tab" data-tab="hedef">Hedefler</button>
     <button type="button" role="tab" data-tab="gorunum">Görünüm</button>
     <button type="button" role="tab" data-tab="vardiya">Vardiya tabloları</button>
+    <button type="button" role="tab" data-tab="tablet">Tablet modu</button>
     <button type="button" role="tab" data-tab="ana">Ana sayfa</button>
     <button type="button" role="tab" data-tab="duyuru">Duyuru</button>
     <button type="button" role="tab" data-tab="veri">Denetim &amp; silme</button>
@@ -1409,6 +1413,16 @@ html.hz-kilit .sohbet-panel {
     <span id="vSureDurum" class="mut"></span>
   </div>
   </div>
+  <div class="adm-pane hide" data-pane="tablet">
+  <strong>Barkod okunmayan adet modülü</strong>
+  <p class="mut">Açıldığında her makine satırında sizin girdiğiniz toplam barkod adedi ile sistemde okunan sayı karşılaştırılır. Okunmayan = Atılan − Okunan olarak otomatik hesaplanır.</p>
+  <div class="row">
+    <label class="chk"><input id="tabletOkunmayanAc" type="checkbox"> Tablet tablosunda “Atılan / Okunmayan” modülünü aç</label>
+    <button id="tabletOkunmayanKaydet" type="button">Ayarı kaydet</button>
+    <span id="tabletOkunmayanDurum" class="mut"></span>
+  </div>
+  <p class="mut">Örnek: Atılan 102, okunan 100 ise okunmayan 2 gösterilir. Atılan sayılar kullanıcı, tarih, vardiya ve makine satırı bazında saklanır.</p>
+  </div>
   <div class="adm-pane hide" data-pane="duyuru">
   <strong>Yönetici duyurusu</strong>
   <p class="mut">Yazdığınız mesaj sitedeki herkesin ekranının en üstünde bant olarak görünür. Kişi "Okudum" deyince o cihazda kapanır; yeni bir duyuru yayınlarsanız herkese yeniden çıkar.</p>
@@ -1509,7 +1523,7 @@ html.hz-kilit .sohbet-panel {
   <div id="hedefKutu" class="hedef-kutu hide"><div class="sec-head" id="hedefHead"><h3>Hedef takibi</h3></div></div>
   <div class="bar"><button id="satirBtn" type="button" class="alt sm">+ Satır ekle</button><button id="satirSilBtn" type="button" class="alt sm">− Satır sil</button><button id="sayiSil" type="button" class="red sm">Sayıları sil (makine adları kalır)</button></div>
   <p id="gonderNot" class="mut hide">✓ Tablonuzu resim olarak kaydettiniz; bu vardiyanın tablosu donduruldu. Artık hiçbir değişiklik yapılamaz.</p>
-  <div class="scroll"><table id="mineTbl"><thead><tr><th>MAKİNE</th><th>TOPLAM</th><th>SAYI EKLE</th></tr></thead><tbody id="mine"></tbody><tfoot><tr class="tot"><td>TOPLAM</td><td id="mineToplam">0</td><td></td></tr></tfoot></table></div>
+  <div class="scroll"><table id="mineTbl"><thead><tr><th>MAKİNE</th><th>TOPLAM</th><th class="tablet-kolon">ATILAN</th><th class="tablet-kolon">OKUNMAYAN</th><th>SAYI EKLE</th></tr></thead><tbody id="mine"></tbody><tfoot><tr class="tot"><td>TOPLAM</td><td id="mineToplam">0</td><td class="tablet-kolon" id="mineAtilanToplam">0</td><td class="tablet-kolon" id="mineOkunmayanToplam">0</td><td></td></tr></tfoot></table></div>
 </div>
 
 <section class="panel" id="gunPanel">
@@ -1608,7 +1622,7 @@ const sifreHazirla = p => p.length >= 6 ? p : p + "#Mkn24".slice(0, 6 - p.length
 var SAAT_FARK = 0;                                   // sunucu saati − cihaz saati (ms)
 function simdiMs() { return Date.now() + SAAT_FARK; }
 const todayStr = () => new Date(simdiMs()).toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
-let N = N0, sb, me = null, rows = [], myInputs = [], myTot = [], myTr = [], timer = null;
+let N = N0, sb, me = null, rows = [], myInputs = [], myTot = [], myTr = [], myAtilanInputs = [], myOkunmayanCells = [], timer = null;
 const OTO_MS = 700, otoTimer = {}, kirli = {}; let kayitZinciri = Promise.resolve();
 let bugun = todayStr(), secili = bugun;
 // Vardiya tabloları: her vardiya (00-08, 08-16, 16-24) için ayrı tablo (sayilar.vno = 0, 1, 2) — vardiya-tablo.sql gerekir
@@ -1884,7 +1898,7 @@ function vnoCiz() {
 }
 
 function buildMine() {
-  const body = $("mine"); body.textContent = ""; myInputs = []; myTot = []; myTr = [];
+  const body = $("mine"); body.textContent = ""; myInputs = []; myTot = []; myTr = []; myAtilanInputs = []; myOkunmayanCells = [];
   for (let r = 0; r < N; r++) satirEkle(r);
   if (me) lsSet(N_KEY + ":" + myId() + ":" + girT() + ":" + gv, N);
 }
@@ -1907,6 +1921,17 @@ function satirEkle(r) {
   tdM.append(iAd); tr.append(tdM);
   // TOPLAM
   const tt = el("td", "t", "0"); tr.append(tt); myTot.push(tt);
+  const tdAtilan = el("td", "tablet-kolon"), iAtilan = el("input", "tablet-sayi");
+  iAtilan.type = "number"; iAtilan.min = "0"; iAtilan.step = "1"; iAtilan.inputMode = "numeric"; iAtilan.placeholder = "Atılan";
+  const tdOkunmayan = el("td", "tablet-kolon tablet-fark", "0");
+  iAtilan.onchange = () => {
+    const row = myRow(); if (!row) return;
+    const raw = iAtilan.value.trim();
+    if (raw !== "" && (!Number.isFinite(Number(raw)) || Number(raw) < 0)) { msg("Atılan sayı sıfır veya daha büyük olmalı."); iAtilan.value = row.atilan == null ? "" : String(row.atilan); return; }
+    row.atilan = raw === "" ? null : Math.floor(Number(raw));
+    tabletSatirGuncelle(r); mineToplamGuncelle(); renderShared(); kirli[r] = true; clearTimeout(otoTimer[r]); save(r);
+  };
+  tdAtilan.append(iAtilan); tr.append(tdAtilan, tdOkunmayan); myAtilanInputs.push(iAtilan); myOkunmayanCells.push(tdOkunmayan);
   // SAYI: 1 girildiğinde A/B giriş alanları açılır; diğer sayılar normal toplam olarak eklenir.
   const tdS = el("td", "sy"), syControls = el("div", "sy-controls"), iSayi = el("input"), btn = el("button", "ekle", "+"), btnABAc = el("button", "ab-toggle", "A/B");
   iSayi.type = "text"; iSayi.inputMode = "decimal"; iSayi.placeholder = "Sayı yaz";
@@ -1969,7 +1994,7 @@ function satirEkle(r) {
     const row = myRow(); if (!row) { msg("Satır henüz hazır değil, birkaç saniye sonra tekrar deneyin."); return; }
     const hedef = abModu(row) ? "n3" : "n1";
     row[hedef] = Math.round((num(row[hedef]) + v) * 1e6) / 1e6;
-    iSayi.value = ""; tt.textContent = fmt(rsum(row)); mineToplamGuncelle(); renderShared();
+    iSayi.value = ""; tt.textContent = fmt(rsum(row)); tabletSatirGuncelle(r); mineToplamGuncelle(); renderShared();
     kirli[r] = true; clearTimeout(otoTimer[r]); save(r).then(() => tabloDoluKontrol());
   };
   const abKaydet = () => {
@@ -1985,7 +2010,7 @@ function satirEkle(r) {
       row.n1=Math.round((num(row.n1)+av)*1e6)/1e6;
       row.n2=Math.round((num(row.n2)+bv)*1e6)/1e6;
     }
-    tt.textContent=fmt(rsum(row)); mineToplamGuncelle(); renderShared();
+    tt.textContent=fmt(rsum(row)); tabletSatirGuncelle(r); mineToplamGuncelle(); renderShared();
     kirli[r]=true; clearTimeout(otoTimer[r]);
     save(r).then(()=>tabloDoluKontrol()).then(() => {
       const mesaj = abDuzeltmeModu ? "A/B sayıları düzeltildi." : "Girilen sayılar mevcut toplama eklendi.";
@@ -2094,6 +2119,7 @@ $("satirSilBtn").onclick = satirSil;
 function dondurUygula() {
   const d = donduMu();
   myInputs.forEach(f => { f[0].disabled = d; f[1].disabled = d; (f.ab||[]).forEach(x=>{ if(x && "disabled" in x) x.disabled=d; }); });
+  myAtilanInputs.forEach(x => { x.disabled = d || gorAyar.tabletOkunmayan !== true; });
   document.querySelectorAll("#mine button").forEach(b => { b.disabled = d; });
   ["satirBtn", "satirSilBtn", "sayiSil"].forEach(i => { const b = $(i); if (b) b.disabled = d; });
   $("app").classList.toggle("dondu", d);
@@ -2126,12 +2152,24 @@ async function tabloyuDondur() {
 }
 $("mine").addEventListener("focusout", e => { if (!$("mine").contains(e.relatedTarget)) setTimeout(siralaMine, 0); });
 
+function tabletSatirGuncelle(r) {
+  const row = rows.find(x => x.user_id === myId() && x.satir === r);
+  const cell = myOkunmayanCells[r]; if (!row || !cell) return;
+  if (row.atilan == null || row.atilan === "") { cell.textContent = "—"; cell.classList.remove("tamam"); return; }
+  const fark = Number(row.atilan) - rsum(row);
+  cell.textContent = fark > 0 ? fmt(fark) : (fark < 0 ? fmt(fark) + " fazla" : "0");
+  cell.classList.toggle("tamam", fark <= 0);
+}
 // Giriş tablosunun altındaki genel toplam (tüm satırların toplamı)
 function mineToplamGuncelle() {
   const el0 = document.getElementById("mineToplam"); if (!el0) return;
   let t = 0;
   try { rows.forEach(x => { if (x.user_id === myId() && x.satir < N) t += rsum(x); }); } catch (e) {}
   el0.textContent = fmt(Math.round(t * 1e6) / 1e6);
+  let atilan = 0, okunmayan = 0;
+  try { rows.forEach(x => { if (x.user_id === myId() && x.satir < N && x.atilan != null) { atilan += Number(x.atilan) || 0; okunmayan += Math.max(0, (Number(x.atilan) || 0) - rsum(x)); } }); } catch (e) {}
+  if ($("mineAtilanToplam")) $("mineAtilanToplam").textContent = fmt(atilan);
+  if ($("mineOkunmayanToplam")) $("mineOkunmayanToplam").textContent = fmt(okunmayan);
 }
 function fillMine() {
   for (let r = 0; r < N; r++) {
@@ -2139,6 +2177,8 @@ function fillMine() {
     const f = myInputs[r];
     if (document.activeElement !== f[0]) f[0].value = row.name || ""; else row.name = f[0].value;
     myTot[r].textContent = fmt(rsum(row));
+    if (myAtilanInputs[r] && document.activeElement !== myAtilanInputs[r]) myAtilanInputs[r].value = row.atilan == null ? "" : String(row.atilan);
+    tabletSatirGuncelle(r);
     const pair=myInputs[r]; if(pair && pair.ab){ const [panel,a,b]=pair.ab; if(row.n2!=null){ panel.classList.add("acik"); if(document.activeElement!==a) a.value=show(row.n1); if(document.activeElement!==b) b.value=show(row.n2); } }
   }
   mineToplamGuncelle();
@@ -2331,11 +2371,9 @@ async function gunKullaniciTablosu(kap, tarih, vno, anahtarlar) {
       hamlar.push(...data);
       if (data.length < 1000) break;
     }
-    const gorunen = vardiyaListeHazir ? new Set(vardiyaList.map(u => u.id)) : null;
     const kisi = new Map();   // user_id -> { ad, m: { makine: toplam } }
     hamlar.forEach(r => {
       const k = tonajAnahtar(r.name) || (r.name || "").trim() || "(adsız)";
-      if (gorunen && !gorunen.has(r.user_id)) return;
       const v = rsum(r); if (!v) return;
       let u = kisi.get(r.user_id); if (!u) { u = { ad: adBuyut(r.kullanici) || "?", m: {} }; kisi.set(r.user_id, u); }
       if (adBuyut(r.kullanici)) u.ad = adBuyut(r.kullanici);
@@ -2570,10 +2608,8 @@ function tonajRozetler(kt) {
 function renderShared() {
   const box = $("users"); box.textContent = "";
   const byUser = new Map();
-  const gorunenKullanicilar = vardiyaListeHazir ? new Set(vardiyaList.map(u => u.id)) : null;
+  // Ortak kullanıcı tablolarında seçili tarih/vardiyadaki tüm kayıt sahipleri görünür.
   rows.forEach(r => {
-    // Vardiya RPC'sinde görünmeyen hesaplar (gizli yönetici dahil) ortak tablolarda da gösterilmez.
-    if (gorunenKullanicilar && !gorunenKullanicilar.has(r.user_id)) return;
     if (!byUser.has(r.user_id)) byUser.set(r.user_id, { ad: adBuyut(r.kullanici) || "?", list: [] });
     byUser.get(r.user_id).list.push(r);
   });
@@ -2582,7 +2618,7 @@ function renderShared() {
   let grand = 0;
   const agg = new Map();
   users.forEach(([uid, u]) => {
-    const hamListe = u.list.filter(r => (r.name || "").trim() || COLS.some(k => r[k] != null && r[k] !== ""));
+    const hamListe = u.list.filter(r => (r.name || "").trim() || COLS.some(k => r[k] != null && r[k] !== "") || r.atilan != null);
     // Aynı makine adı birden fazla satıra yazılmışsa ortak tabloda tek satırda göster,
     // sayılarını birleştir. Asıl kayıtlar ve giriş geçmişi değişmeden kalır.
     const makineGruplari = new Map();
@@ -2590,8 +2626,9 @@ function renderShared() {
       const nm = (r.name || "").trim() || "(adsız)";
       const key = nm.toLocaleLowerCase("tr");
       let g = makineGruplari.get(key);
-      if (!g) { g = { name: nm, total: 0, a: 0, b: 0, ab: false, satir: r.satir }; makineGruplari.set(key, g); }
+      if (!g) { g = { name: nm, total: 0, a: 0, b: 0, ab: false, atilan: 0, atilanVar: false, satir: r.satir }; makineGruplari.set(key, g); }
       g.total += rsum(r); if (r.n2 != null) { g.ab=true; g.a+=num(r.n1); g.b+=num(r.n2); }
+      if (r.atilan != null) { g.atilan += Number(r.atilan) || 0; g.atilanVar = true; }
       g.satir = Math.min(g.satir, r.satir);
     });
     const list = [...makineGruplari.values()].sort((a, b) => adKar(a.name, b.name) || a.satir - b.satir);
@@ -2602,23 +2639,23 @@ function renderShared() {
     card.append(el("h3", "", u.ad + (uid === myId() ? " (siz)" : "")));
     // Hiç sayı girilmemiş tablo (yalnızca makine adı olan veya boş) diğer kişilere gösterilmez.
     // Kontrol, birleştirilmiş satırlar üzerinde değil gerçek kayıt satırları üzerinde yapılmalı.
-    if (!hamListe.length || !hamListe.some(r => COLS.some(k => r[k] != null && String(r[k]).trim() !== ""))) return;
+    if (!hamListe.length || !hamListe.some(r => COLS.some(k => r[k] != null && String(r[k]).trim() !== "") || r.atilan != null)) return;
     const wrap = el("div", "scroll"), tbl = el("table"), head = el("thead"), hr = el("tr");
-    const aTablo = gorAyar.abATablo !== false, bTablo = gorAyar.abBTablo !== false;
-    ["MAKİNE"].concat(aTablo ? ["A"] : [], bTablo ? ["B"] : [], ["TOPLAM"]).forEach(h => hr.append(el("th", "", h)));
+    const aTablo = gorAyar.abATablo !== false, bTablo = gorAyar.abBTablo !== false, tabletAcik = gorAyar.tabletOkunmayan === true;
+    ["MAKİNE"].concat(aTablo ? ["A"] : [], bTablo ? ["B"] : [], ["TOPLAM"], tabletAcik ? ["ATILAN", "OKUNMAYAN"] : []).forEach(h => hr.append(el("th", "", h)));
     head.append(hr); tbl.append(head);
     const body = el("tbody"); let total = 0;
     list.forEach(r => {
       const tr = el("tr"), s = r.total; total += s;
       const nm = r.name, key = nm.toLocaleLowerCase("tr");
-      const cur = agg.get(key) || { nm, s: 0, a: 0, b: 0, ab: false }; cur.s += s; if(r.ab){cur.ab=true;cur.a+=r.a;cur.b+=r.b;} agg.set(key, cur);
+      const cur = agg.get(key) || { nm, s: 0, a: 0, b: 0, ab: false, atilan: 0, atilanVar: false }; cur.s += s; if(r.ab){cur.ab=true;cur.a+=r.a;cur.b+=r.b;} if(r.atilan != null){cur.atilan += Number(r.atilan)||0;cur.atilanVar=true;} agg.set(key, cur);
       tr.append(el("td", "sn", nm === "(adsız)" ? "" : nm));
       if (aTablo) tr.append(el("td", "t", r.ab ? fmt(r.a) : "—"));
       if (bTablo) tr.append(el("td", "t", r.ab ? fmt(r.b) : "—"));
-      tr.append(el("td", "t", fmt(s))); body.append(tr);
+      tr.append(el("td", "t", fmt(s))); if (tabletAcik) { const f = r.atilan == null ? null : Number(r.atilan) - s; tr.append(el("td", "t", r.atilan == null ? "—" : fmt(r.atilan)), el("td", "t tablet-fark " + (f != null && f <= 0 ? "tamam" : ""), f == null ? "—" : (f > 0 ? fmt(f) : (f < 0 ? fmt(f) + " fazla" : "0")))); } body.append(tr);
     });
     const ft = el("tr", "tot");
-    ft.append(el("td", "", "TOPLAM")); if(aTablo) ft.append(el("td", "", "")); if(bTablo) ft.append(el("td", "", "")); ft.append(el("td", "", fmt(total))); body.append(ft);
+    ft.append(el("td", "", "TOPLAM")); if(aTablo) ft.append(el("td", "", "")); if(bTablo) ft.append(el("td", "", "")); ft.append(el("td", "", fmt(total))); if (tabletAcik) { const ta = list.reduce((p,x)=>p+(Number(x.atilan)||0),0), tu = list.reduce((p,x)=>p+(x.atilan==null?0:Math.max(0,Number(x.atilan)-(Number(x.total)||0))),0); ft.append(el("td", "", fmt(ta)), el("td", "tablet-fark", fmt(tu))); } body.append(ft);
     tbl.append(body); wrap.append(tbl);
     const rb = el("button", "alt sm", "Resim olarak kaydet"); rb.type = "button";
     const krBtn = el("button", "alt sm", "📊 Rekor / Özet"); krBtn.type = "button";
@@ -2643,14 +2680,16 @@ function renderShared() {
   if (agg.size) {
     const tbl = el("table"), head = el("thead"), hr = el("tr"), body = el("tbody");
     const TN = tonajHazir(), kt = TN ? tonajToplamlari(agg) : {}, R = TN ? tonajRapor(kt) : null;
-    (TN ? ["MAKİNE","A","B","TOPLAM","GEREKEN","DURUM"] : ["MAKİNE","A","B","TOPLAM"]).forEach(h => hr.append(el("th", "", h))); head.append(hr); tbl.append(head);
+    (TN ? ["MAKİNE","A","B","TOPLAM","GEREKEN","DURUM"] : ["MAKİNE","A","B","TOPLAM"]).concat(gorAyar.tabletOkunmayan ? ["ATILAN","OKUNMAYAN"] : []).forEach(h => hr.append(el("th", "", h))); head.append(hr); tbl.append(head);
     [...agg.values()].sort((a, b) => adKar(a.nm === "(adsız)" ? "" : a.nm, b.nm === "(adsız)" ? "" : b.nm)).forEach(x => {
       const tr = el("tr"); tr.append(el("td", "sn", x.nm), el("td", "t", x.ab?fmt(x.a):"—"), el("td", "t", x.ab?fmt(x.b):"—"), el("td", "t", fmt(x.s)));
       if (TN) { const d = tonajDurum(x.nm, kt); tr.append(el("td", "t", d.gereken == null ? "" : fmt(d.gereken)), el("td", "tn-d " + d.sinif, d.metin)); }
+      if (gorAyar.tabletOkunmayan) { const f = x.atilanVar ? x.atilan - x.s : null; tr.append(el("td", "t", x.atilanVar ? fmt(x.atilan) : "—"), el("td", "t tablet-fark " + (f != null && f <= 0 ? "tamam" : ""), f == null ? "—" : (f > 0 ? fmt(f) : (f < 0 ? fmt(f) + " fazla" : "0")))); }
       body.append(tr);
     });
     const ft = el("tr", "tot"); ft.append(el("td", "", "GENEL TOPLAM"), el("td", "", ""), el("td", "", ""), el("td", "", fmt(grand)));
     if (TN) ft.append(el("td", "", fmt(R.topGer)), el("td", "", R.eksik.length ? R.eksik.length + " makine eksik" : "✓ Tamam"));
+    if (gorAyar.tabletOkunmayan) { const ta = [...agg.values()].reduce((p,x)=>p+x.atilan,0), tu = [...agg.values()].reduce((p,x)=>p+(x.atilanVar?Math.max(0,x.atilan-x.s):0),0); ft.append(el("td", "", fmt(ta)), el("td", "tablet-fark", fmt(tu))); }
     body.append(ft);
     tbl.append(body); ab.append(tbl);
     if (TN) tonajPanelCiz(ab, R);
@@ -2670,7 +2709,7 @@ function queueYaz(q) { try { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.string
 function cacheAnahtar() { return OFFLINE_CACHE_KEY + ":" + (myId() || "anon") + ":" + secili + ":" + gv; }
 function cacheYaz() { try { localStorage.setItem(cacheAnahtar(), JSON.stringify(rows)); } catch (_) {} }
 function offlineSatirKaydet(row) {
-  const item = { user_id: myId(), tarih: girT(), vno: gv, satir: row.satir, name: row.name || "", kullanici: userName() };
+  const item = { user_id: myId(), tarih: girT(), vno: gv, satir: row.satir, name: row.name || "", kullanici: userName(), atilan: row.atilan == null || row.atilan === "" ? null : Number(row.atilan) };
   COLS.forEach(k => { const v = String(row[k] ?? "").trim(); item[k] = v === "" ? null : num(v); });
   const q = queueOku(), key = x => [x.user_id,x.tarih,x.vno,x.satir].join("|");
   const i = q.findIndex(x => key(x) === key(item)); if (i >= 0) q[i] = item; else q.push(item);
@@ -2702,7 +2741,7 @@ async function kaydet(r) {
   const row = rows.find(x => x.user_id === myId() && x.satir === r); if (!row) return;
   if (!navigator.onLine) { offlineSatirKaydet(row); msg("İnternet yok. Kayıt bu cihazda saklandı; bağlantı gelince gönderilecek."); return; }
   msg("Kaydediliyor…");
-  const body = { user_id: myId(), tarih: girT(), vno: gv, satir: r, name: row.name || "", kullanici: userName() };
+  const body = { user_id: myId(), tarih: girT(), vno: gv, satir: r, name: row.name || "", kullanici: userName(), atilan: row.atilan == null || row.atilan === "" ? null : Number(row.atilan) };
   COLS.forEach(k => { const v = String(row[k] ?? "").trim(); body[k] = v === "" ? null : num(v); });
   try {
     const { error } = await sb.from("sayilar").upsert([body], { onConflict: "user_id,tarih,vno,satir" });
@@ -3439,10 +3478,10 @@ const GOR = [
   ["vardiyaTakvimi", "Vardiya Takvimi düğmesi (üstteki 📅 düğme)", ["vtBtn"]]
 ];
 // misafir: giriş yapmadan (kayıt yoksa gizli) · uye: giriş yapınca (kayıt yoksa görünür)
-let gorAyar = { misafir: {}, uye: {}, kapali: {}, neon: {}, sira: [], hedefGizli: {}, son30Renk: "", tabloRenk: "", tabloIzin: false, tabloDondur: true, erkenDk: 0, kapanDk: 0, otoGecis: true, olcumDk: 5, dinlenDk: 30, navDizilim: "satir", abAGiris: true, abBGiris: true, abATablo: true, abBTablo: true, abALog: true, abBLog: true };
+let gorAyar = { misafir: {}, uye: {}, kapali: {}, neon: {}, sira: [], hedefGizli: {}, son30Renk: "", tabloRenk: "", tabloIzin: false, tabloDondur: true, erkenDk: 0, kapanDk: 0, otoGecis: true, olcumDk: 5, dinlenDk: 30, navDizilim: "satir", abAGiris: true, abBGiris: true, abATablo: true, abBTablo: true, abALog: true, abBLog: true, tabletOkunmayan: false };
 const olcumGecerli = (x, d) => (Number.isInteger(x) && x >= 1 && x <= 120) ? x : d;
 const vDkGecerli = (x, d) => (Number.isInteger(x) && x >= 0 && x <= 120) ? x : d;
-const gorNorm = d => (d && (d.misafir || d.uye)) ? { misafir: d.misafir || {}, uye: d.uye || {}, kapali: (d.kapali && typeof d.kapali === "object") ? d.kapali : {}, neon: (d.neon && typeof d.neon === "object") ? d.neon : {}, sira: Array.isArray(d.sira) ? d.sira : [], hedefGizli: (d.hedefGizli && typeof d.hedefGizli === "object") ? d.hedefGizli : {}, son30Renk: /^#[0-9a-fA-F]{6}$/.test(d.son30Renk || "") ? d.son30Renk : "", tabloRenk: /^#[0-9a-fA-F]{6}$/.test(d.tabloRenk || "") ? d.tabloRenk : "", tabloIzin: d.tabloIzin === true, tabloDondur: d.tabloDondur !== false, erkenDk: vDkGecerli(d.erkenDk, 0), kapanDk: vDkGecerli(d.kapanDk, 0), otoGecis: d.otoGecis !== false, olcumDk: olcumGecerli(d.olcumDk, 5), dinlenDk: olcumGecerli(d.dinlenDk, 30), navDizilim: d.navDizilim === "alt" ? "alt" : "satir", abAGiris: d.abAGiris !== false, abBGiris: d.abBGiris !== false, abATablo: d.abATablo !== false, abBTablo: d.abBTablo !== false, abALog: d.abALog !== false, abBLog: d.abBLog !== false } : { misafir: {}, uye: d || {}, kapali: {}, hedefGizli: {}, son30Renk: "", tabloRenk: "", tabloIzin: false, tabloDondur: true, erkenDk: 0, kapanDk: 0, otoGecis: true, olcumDk: 5, dinlenDk: 30, navDizilim: "satir", abAGiris: true, abBGiris: true, abATablo: true, abBTablo: true, abALog: true, abBLog: true };
+const gorNorm = d => (d && (d.misafir || d.uye)) ? { misafir: d.misafir || {}, uye: d.uye || {}, kapali: (d.kapali && typeof d.kapali === "object") ? d.kapali : {}, neon: (d.neon && typeof d.neon === "object") ? d.neon : {}, sira: Array.isArray(d.sira) ? d.sira : [], hedefGizli: (d.hedefGizli && typeof d.hedefGizli === "object") ? d.hedefGizli : {}, son30Renk: /^#[0-9a-fA-F]{6}$/.test(d.son30Renk || "") ? d.son30Renk : "", tabloRenk: /^#[0-9a-fA-F]{6}$/.test(d.tabloRenk || "") ? d.tabloRenk : "", tabloIzin: d.tabloIzin === true, tabloDondur: d.tabloDondur !== false, erkenDk: vDkGecerli(d.erkenDk, 0), kapanDk: vDkGecerli(d.kapanDk, 0), otoGecis: d.otoGecis !== false, olcumDk: olcumGecerli(d.olcumDk, 5), dinlenDk: olcumGecerli(d.dinlenDk, 30), navDizilim: d.navDizilim === "alt" ? "alt" : "satir", abAGiris: d.abAGiris !== false, abBGiris: d.abBGiris !== false, abATablo: d.abATablo !== false, abBTablo: d.abBTablo !== false, abALog: d.abALog !== false, abBLog: d.abBLog !== false, tabletOkunmayan: d.tabletOkunmayan === true } : { misafir: {}, uye: d || {}, kapali: {}, hedefGizli: {}, son30Renk: "", tabloRenk: "", tabloIzin: false, tabloDondur: true, erkenDk: 0, kapanDk: 0, otoGecis: true, olcumDk: 5, dinlenDk: 30, navDizilim: "satir", abAGiris: true, abBGiris: true, abATablo: true, abBTablo: true, abALog: true, abBLog: true, tabletOkunmayan: false };
 // ---- Tablo rengi: yönetici herkes için renk belirler; izin verirse kullanıcı kendi cihazında kendi rengini seçer ----
 const TR_KEY = "dugum-tablo-renk-v1";
 const trGecerli = c => /^#[0-9a-fA-F]{6}$/.test(c || "");
@@ -3569,6 +3608,9 @@ function navDizilimUygula() {
   if (r && !r.checked && !r.contains(document.activeElement)) r.checked = true;
 }
 function gorUygula() {
+  document.body.classList.toggle("tablet-okunmayan-acik", gorAyar.tabletOkunmayan === true);
+  myAtilanInputs.forEach(x => { x.disabled = gorAyar.tabletOkunmayan !== true || donduMu(); });
+  const tk = $("tabletOkunmayanAc"); if (tk && document.activeElement !== tk) tk.checked = gorAyar.tabletOkunmayan === true;
   try { olcumUygula(); } catch (e) {}
   try { vardiyaSureUygula(); } catch (e) {}
   try { tabloRenkUygula(); } catch (e) {}
@@ -3721,7 +3763,7 @@ $("abYetkiKaydet").onclick = () => { if(!isAdmin()){msg("Bu ayar için yönetici
 
 $("gKaydet").onclick = async () => {
   if (!isAdmin()) { msg("Bu ayar için yönetici olmalısınız."); return; }
-  const ayar = { misafir: {}, uye: {}, kapali: {}, neon: neonOku(), sira: siraTaslak.slice(), hedefGizli: gorAyar.hedefGizli || {}, son30Renk: gorAyar.son30Renk || "", tabloRenk: gorAyar.tabloRenk || "", tabloIzin: !!gorAyar.tabloIzin, tabloDondur: gorAyar.tabloDondur !== false, erkenDk: gorAyar.erkenDk, kapanDk: gorAyar.kapanDk, otoGecis: gorAyar.otoGecis !== false, olcumDk: gorAyar.olcumDk, dinlenDk: gorAyar.dinlenDk, navDizilim: gorAyar.navDizilim === "alt" ? "alt" : "satir", abAGiris: gorAyar.abAGiris !== false, abBGiris: gorAyar.abBGiris !== false, abATablo: gorAyar.abATablo !== false, abBTablo: gorAyar.abBTablo !== false, abALog: gorAyar.abALog !== false, abBLog: gorAyar.abBLog !== false };
+  const ayar = { misafir: {}, uye: {}, kapali: {}, neon: neonOku(), sira: siraTaslak.slice(), hedefGizli: gorAyar.hedefGizli || {}, son30Renk: gorAyar.son30Renk || "", tabloRenk: gorAyar.tabloRenk || "", tabloIzin: !!gorAyar.tabloIzin, tabloDondur: gorAyar.tabloDondur !== false, erkenDk: gorAyar.erkenDk, kapanDk: gorAyar.kapanDk, otoGecis: gorAyar.otoGecis !== false, olcumDk: gorAyar.olcumDk, dinlenDk: gorAyar.dinlenDk, navDizilim: gorAyar.navDizilim === "alt" ? "alt" : "satir", abAGiris: gorAyar.abAGiris !== false, abBGiris: gorAyar.abBGiris !== false, abATablo: gorAyar.abATablo !== false, abBTablo: gorAyar.abBTablo !== false, abALog: gorAyar.abALog !== false, abBLog: gorAyar.abBLog !== false, tabletOkunmayan: gorAyar.tabletOkunmayan === true };
   document.querySelectorAll("#gList input").forEach(i => { ayar[i.dataset.g][i.dataset.k] = i.checked; });
   document.querySelectorAll("#pList input").forEach(i => { ayar.kapali[i.dataset.k] = i.checked; });
   msg("Görünürlük kaydediliyor…");
@@ -3734,6 +3776,16 @@ $("gKaydet").onclick = async () => {
   gorAyar = ayar; gorUygula();
   try { if (gorKanal) gorKanal.send({ type: "broadcast", event: "guncelle", payload: { t: Date.now() } }); } catch (e) {}
   msg("Görünürlük ve pencere açılış ayarları kaydedildi. Açık olan tüm ziyaretçi ve kullanıcılarda anında güncellenir.");
+};
+$("tabletOkunmayanKaydet").onclick = async () => {
+  if (!isAdmin()) { msg("Bu ayar için yönetici olmalısınız."); return; }
+  const a = Object.assign({}, gorAyar, { tabletOkunmayan: $("tabletOkunmayanAc").checked });
+  $("tabletOkunmayanDurum").textContent = "Kaydediliyor…";
+  const { error } = await sb.rpc("admin_gorunurluk_kaydet", { ayar: a });
+  if (error) { $("tabletOkunmayanDurum").textContent = "Kaydedilemedi: " + error.message; return; }
+  gorAyar = gorNorm(a); lsSet(GOR_KEY, a); gorUygula(); renderShared();
+  try { if (gorKanal) gorKanal.send({ type: "broadcast", event: "guncelle", payload: { t: Date.now() } }); } catch (e) {}
+  $("tabletOkunmayanDurum").textContent = a.tabletOkunmayan ? "Modül tüm kullanıcılarda açıldı." : "Modül tüm kullanıcılarda kapatıldı.";
 };
 $("tabloRenkAdmin").oninput = () => { $("tabloRenkAdmin").dataset.varsayilan = "0"; $("tabloRenkAdmin").dataset.dokunuldu = "1"; trOrnekGuncelle(); };
 $("tabloRenkSifirla").onclick = () => { $("tabloRenkAdmin").value = "#3159b7"; $("tabloRenkAdmin").dataset.varsayilan = "1"; trOrnekGuncelle(); };
@@ -4009,6 +4061,7 @@ async function benimSayilarimiSil() {
   rows.forEach(r => { if (r.user_id === myId()) COLS.forEach(k => { r[k] = null; }); });
   myInputs.forEach(f => { f[1].value = ""; });
   myTot.forEach(t => { t.textContent = "0"; });
+  myAtilanInputs.forEach(t => { t.value = ""; }); myOkunmayanCells.forEach(t => { t.textContent = "—"; });
   mineToplamGuncelle();
   renderShared();
   msg("Sayılarınız silindi, makine adları korundu.");
