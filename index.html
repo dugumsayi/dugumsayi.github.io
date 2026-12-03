@@ -1430,6 +1430,96 @@ html.hz-kilit .sohbet-panel {
   }
 }
 
+
+/* TELEFON GÖRÜNÜMÜ: tablo başlıkları tam ve okunur */
+@media (max-width: 600px) {
+  /* Genel toplam tablosu (8 sütun) */
+  #agg {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+  #agg table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+  #agg table th,
+  #agg table td {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    padding: 5px 2px !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    hyphens: none !important;
+  }
+  #agg table th {
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    vertical-align: middle !important;
+  }
+  /* Makine adı geniş; kısa sayısal sütunlar dar, uzun başlıklar geniş */
+  #agg table th:nth-child(1), #agg table td:nth-child(1) { width: 20% !important; }
+  #agg table th:nth-child(2), #agg table td:nth-child(2) { width: 7% !important; }
+  #agg table th:nth-child(3), #agg table td:nth-child(3) { width: 7% !important; }
+  #agg table th:nth-child(4), #agg table td:nth-child(4) { width: 11% !important; }
+  #agg table th:nth-child(5), #agg table td:nth-child(5) { width: 12% !important; }
+  #agg table th:nth-child(6), #agg table td:nth-child(6) { width: 11% !important; }
+  #agg table th:nth-child(7), #agg table td:nth-child(7) { width: 13% !important; }
+  #agg table th:nth-child(8), #agg table td:nth-child(8) { width: 19% !important; }
+
+  /* Kişisel kullanıcı tabloları (6 sütun) */
+  #users {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  #users table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+  #users table th,
+  #users table td {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    padding: 7px 3px !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    hyphens: none !important;
+  }
+  #users table th {
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    vertical-align: middle !important;
+  }
+  #users table th:nth-child(1), #users table td:nth-child(1) { width: 27% !important; }
+  #users table th:nth-child(2), #users table td:nth-child(2) { width: 8% !important; }
+  #users table th:nth-child(3), #users table td:nth-child(3) { width: 8% !important; }
+  #users table th:nth-child(4), #users table td:nth-child(4) { width: 16% !important; }
+  #users table th:nth-child(5), #users table td:nth-child(5) { width: 17% !important; }
+  #users table th:nth-child(6), #users table td:nth-child(6) { width: 24% !important; }
+
+  /* Başlık satırlarında yazıların kesilmesini engelle */
+  #agg th, #users th {
+    height: auto !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}
+
 </style>
 </head>
 <body>
