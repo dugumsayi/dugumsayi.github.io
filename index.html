@@ -2556,7 +2556,7 @@ function gifKareler(cv, W, H, sc) {
   return gifAyar().renkler.map(renk => {
     const k = document.createElement("canvas"); k.width = cv.width; k.height = cv.height;
     const g = k.getContext("2d"); g.drawImage(cv, 0, 0); g.scale(sc, sc);
-    g.strokeStyle = renk; g.lineWidth = 10; g.strokeRect(8, 8, W - 16, H - 16);
+    g.strokeStyle = renk; g.lineWidth = 28; g.strokeRect(14, 14, W - 28, H - 28);   // kalın çerçeve: kenar kırpılsa da renk görünür
     return k;
   });
 }
@@ -2605,9 +2605,9 @@ function gifRenkAc() {
 function tabloResim(tbl, baslik, dosya, bicim) {
   const gif = bicim === "gif";   // başarılı kaydedilirse/paylaşılırsa true döner (Promise)
   if (!tbl) { msg("Kaydedilecek tablo yok."); return Promise.resolve(false); }
-  const r0 = tbl.getBoundingClientRect(), m = gif ? 26 : 6, sc = gif ? 3 : 4;           // m: ince kenar payı, sc: çözünürlük çarpanı
+  const r0 = tbl.getBoundingClientRect(), m = gif ? 40 : 6, sc = gif ? 3 : 4;           // m: ince kenar payı, sc: çözünürlük çarpanı
   const bh = baslik ? 38 : 0;                                       // üstte kullanıcı adı şeridi (resimde ad görünsün)
-  let H = Math.ceil(r0.height + m * 2 + bh), W = Math.ceil(r0.width + m * 2);
+  let H = Math.ceil(r0.height + m * 2 + bh + (gif ? 30 : 0)), W = Math.ceil(r0.width + m * 2);
   if (gif) { W = Math.max(W, Math.ceil(H * 0.8)); W += W % 2; H += H % 2; }   // GIF: dengeli oran + boşluk (WhatsApp kırpmasın), çift ölçü
   const ox = (W - r0.width) / 2;                                    // tabloyu yatayda ortala
   const cv = document.createElement("canvas"); cv.width = W * sc; cv.height = H * sc;
