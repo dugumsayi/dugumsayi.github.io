@@ -1834,7 +1834,7 @@ body:not(.tablet-okunmayan-acik) #mineTbl td.m{min-width:100px}
   <div class="ugrid">
     <div class="ucard gen" id="genCard">
       <h3>Genel toplam (herkesin girdiği sayılar)</h3>
-      <div class="bar"><button id="aggResim" type="button" class="alt sm">Resim olarak kaydet</button> <button id="aggGif" type="button" class="alt sm">GIF olarak kaydet</button></div>
+      <div class="bar"><button id="aggResim" type="button" class="alt sm">Resim olarak kaydet</button> <button id="aggGif" type="button" class="alt sm">GIF olarak kaydet</button> <button id="aggGifRenk" type="button" class="alt sm">🎨 GIF renkleri</button></div>
       <div id="agg" class="scroll"></div>
     </div>
     <div id="users"></div>
@@ -2487,17 +2487,17 @@ function fillMine() {
 }
 
 
-// ---- Renkli GIF kodlayıcı (tek kare): canvas -> GIF baytları ----
-function gifKodla(cv) {
+// ---- Renkli, animasyonlu GIF kodlayıcı: canvas dizisi -> GIF baytları (her kare kendi paletiyle) ----
+function gifKareYaz(out, cv, gecikme) {
   const w = cv.width, h = cv.height, d = cv.getContext("2d").getImageData(0, 0, w, h).data, n = w * h;
+  const u16 = v => out.push(v & 255, v >> 8 & 255);
   const px = new Uint32Array(n), cnt = new Map();
   for (let i = 0, j = 0; i < n; i++, j += 4) { const k = (d[j] << 16) | (d[j + 1] << 8) | d[j + 2]; px[i] = k; cnt.set(k, (cnt.get(k) || 0) + 1); }
   const keys = [...cnt.keys()].sort((a, b) => cnt.get(b) - cnt.get(a)), pal = [];
   if (keys.length <= 256) keys.forEach(k => pal.push(k));
   else {
     keys.slice(0, 40).forEach(k => pal.push(k));
-    const rest = keys.slice(40).map(k => [k >> 16 & 255, k >> 8 & 255, k & 255, cnt.get(k)]);
-    const boxes = [rest];
+    const boxes = [keys.slice(40).map(k => [k >> 16 & 255, k >> 8 & 255, k & 255, cnt.get(k)])];
     while (boxes.length < 256 - 40) {
       let bi = -1, best = 0, ch = 0;
       boxes.forEach((b, i) => { if (b.length < 2) return; const mn = [255, 255, 255], mx = [0, 0, 0];
@@ -2514,12 +2514,9 @@ function gifKodla(cv) {
   keys.forEach(k => { let bi = 0, bd = 1e12; const r = k >> 16 & 255, g = k >> 8 & 255, b = k & 255;
     for (let i = 0; i < pal.length; i++) { const p = pal[i], dr = r - (p >> 16 & 255), dg = g - (p >> 8 & 255), db = b - (p & 255), dd = dr * dr + dg * dg + db * db; if (dd < bd) { bd = dd; bi = i; if (!dd) break; } }
     idx.set(k, bi); });
-  const out = [];
-  const u16 = v => out.push(v & 255, v >> 8 & 255);
-  "GIF89a".split("").forEach(ch => out.push(ch.charCodeAt(0)));
-  u16(w); u16(h); out.push(0xF7, 0, 0);
+  out.push(0x21, 0xF9, 4, 0x04); u16(gecikme); out.push(0, 0);            // kare gecikmesi (1/100 sn)
+  out.push(0x2C); u16(0); u16(0); u16(w); u16(h); out.push(0x87);          // yerel 256 renkli palet
   pal.forEach(p => out.push(p >> 16 & 255, p >> 8 & 255, p & 255));
-  out.push(0x2C); u16(0); u16(0); u16(w); u16(h); out.push(0);
   const mcs = 8; out.push(mcs);
   const bytes = []; let cur = 0, sh = 0, size = mcs + 1, next = (1 << mcs) + 2;
   const CLEAR = 1 << mcs, EOI = CLEAR + 1;
@@ -2537,8 +2534,70 @@ function gifKodla(cv) {
   }
   emit(ib); emit(EOI); if (sh > 0) bytes.push(cur & 255);
   for (let i = 0; i < bytes.length; i += 255) { const len = Math.min(255, bytes.length - i); out.push(len); for (let j = 0; j < len; j++) out.push(bytes[i + j]); }
-  out.push(0, 0x3B);
+  out.push(0);
+}
+function gifKodla(kareler, gecikme) {
+  const out = [], w = kareler[0].width, h = kareler[0].height;
+  "GIF89a".split("").forEach(ch => out.push(ch.charCodeAt(0)));
+  out.push(w & 255, w >> 8 & 255, h & 255, h >> 8 & 255, 0x00, 0, 0);
+  out.push(0x21, 0xFF, 11); "NETSCAPE2.0".split("").forEach(ch => out.push(ch.charCodeAt(0))); out.push(3, 1, 0, 0, 0);   // sonsuz döngü
+  kareler.forEach(k => gifKareYaz(out, k, gecikme));
+  out.push(0x3B);
   return new Uint8Array(out);
+}
+// Slayt gibi: aynı tablo, her karede farklı renkli dış çerçeve (renkler kullanıcı tarafından seçilir)
+const GIF_RENKLER = ["#ef4444", "#f59e0b", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7", "#ec4899"];
+function gifAyar() {
+  const a = lsGet("gifAyarV1", null) || {};
+  const r = (Array.isArray(a.renkler) ? a.renkler : []).filter(x => /^#[0-9a-f]{6}$/i.test(x)).slice(0, 12);
+  return { renkler: r.length ? r : GIF_RENKLER.slice(), sn: Math.min(5, Math.max(0.3, Number(a.sn) || 1)) };
+}
+function gifKareler(cv, W, H, sc) {
+  return gifAyar().renkler.map(renk => {
+    const k = document.createElement("canvas"); k.width = cv.width; k.height = cv.height;
+    const g = k.getContext("2d"); g.drawImage(cv, 0, 0); g.scale(sc, sc);
+    g.strokeStyle = renk; g.lineWidth = 7; g.strokeRect(3.5, 3.5, W - 7, H - 7);
+    return k;
+  });
+}
+function gifRenkAc() {
+  document.querySelectorAll(".gif-renk-ov").forEach(x => x.remove());
+  const ay = gifAyar(); let renk = ay.renkler.slice();
+  const ov = el("div", "gif-renk-ov");
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  const kart = el("div", "");
+  kart.style.cssText = "background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:360px;width:100%;max-height:90vh;overflow:auto";
+  const bas = el("strong", "", "GIF çerçeve renkleri"); bas.style.display = "block";
+  const not = el("div", "mut", "Her renk GIF'te bir slayt (kare) olur; sırayla döner.");
+  const liste = el("div", ""); liste.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0";
+  const ciz = () => {
+    liste.textContent = "";
+    renk.forEach((c, i) => {
+      const sat = el("div", ""); sat.style.cssText = "display:flex;gap:8px;align-items:center";
+      const no = el("span", "", String(i + 1) + "."); no.style.width = "22px";
+      const inp = el("input", ""); inp.type = "color"; inp.value = c; inp.style.cssText = "width:64px;height:38px;padding:2px;border:1px solid var(--line);border-radius:4px;background:transparent";
+      inp.oninput = () => { renk[i] = inp.value; };
+      const sil = el("button", "alt sm", "✕"); sil.type = "button"; sil.disabled = renk.length <= 1; sil.title = "Rengi sil";
+      sil.onclick = () => { renk.splice(i, 1); ciz(); };
+      sat.append(no, inp, sil); liste.append(sat);
+    });
+    ekle.disabled = renk.length >= 12;
+  };
+  const ekle = el("button", "alt sm", "+ Renk ekle"); ekle.type = "button";
+  ekle.onclick = () => { renk.push("#3b82f6"); ciz(); };
+  const snSat = el("label", ""); snSat.style.cssText = "display:flex;gap:8px;align-items:center;margin:12px 0";
+  const sn = el("input", ""); sn.type = "number"; sn.min = "0.3"; sn.max = "5"; sn.step = "0.1"; sn.value = String(ay.sn); sn.style.cssText = "width:80px;height:38px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);padding:0 8px;font:inherit";
+  snSat.append(el("span", "", "Kare süresi (sn):"), sn);
+  const alt = el("div", ""); alt.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+  const kaydet = el("button", "", "Kaydet"); kaydet.type = "button";
+  kaydet.onclick = () => { lsSet("gifAyarV1", { renkler: renk.slice(), sn: Math.min(5, Math.max(0.3, Number(sn.value) || 1)) }); ov.remove(); msg("GIF renkleri kaydedildi."); };
+  const vars = el("button", "alt", "Varsayılan"); vars.type = "button";
+  vars.onclick = () => { renk = GIF_RENKLER.slice(); sn.value = "1"; ciz(); };
+  const kapat = el("button", "alt", "Kapat"); kapat.type = "button"; kapat.onclick = () => ov.remove();
+  alt.append(kaydet, vars, kapat);
+  kart.append(bas, not, liste, ekle, snSat, alt); ov.append(kart); ciz();
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  document.body.append(ov);
 }
 
 // Tabloyu (çerçeveyi) tam kırpılmış, yüksek çözünürlüklü PNG olarak kaydet.
@@ -2569,8 +2628,6 @@ function tabloResim(tbl, baslik, dosya, bicim) {
     c.fillStyle = cs.color; c.font = "800 " + Math.round(parseFloat(cs.fontSize) * 1.12) + "px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"; // kalın ve biraz büyük yazı
     c.fillText(cell.textContent, x + w / 2, y + h / 2);
   });
-  if (gif) { const th1 = tbl.querySelector("th"), fc = th1 ? getComputedStyle(th1).backgroundColor : "#3159b7";
-    c.strokeStyle = fc; c.lineWidth = 5; c.strokeRect(2.5, 2.5, W - 5, H - 5); }   // dış çerçeve
   const ad = (dosya + "-" + secili).toLocaleLowerCase("tr").replace(/[^a-z0-9ğüşıöç_-]+/gi, "-").replace(/-+/g, "-") + (gif ? ".gif" : ".png");
   return new Promise(done => {
     const indir = blob => {
@@ -2578,7 +2635,7 @@ function tabloResim(tbl, baslik, dosya, bicim) {
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       msg("Resim kaydedildi: " + ad); done(true);
     };
-    ((cb) => { if (!gif) { cv.toBlob(cb, "image/png"); return; } let b = null; try { b = new Blob([gifKodla(cv)], { type: "image/gif" }); } catch (e) { console.error(e); } cb(b); })(blob => {
+    ((cb) => { if (!gif) { cv.toBlob(cb, "image/png"); return; } let b = null; try { b = new Blob([gifKodla(gifKareler(cv, W, H, sc), Math.round(gifAyar().sn * 100))], { type: "image/gif" }); } catch (e) { console.error(e); } cb(b); })(blob => {
       if (!blob) { msg("Resim oluşturulamadı."); done(false); return; }
       const f = new File([blob], ad, { type: gif ? "image/gif" : "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [f] })) {
@@ -2588,6 +2645,7 @@ function tabloResim(tbl, baslik, dosya, bicim) {
   });
 }
 $("aggResim").onclick = () => tabloResim($("agg").querySelector("table"), "Genel toplam", "genel-toplam");
+$("aggGifRenk").onclick = () => gifRenkAc();
 $("aggGif").onclick = () => tabloResim($("agg").querySelector("table"), "Genel toplam", "genel-toplam", "gif");
 
 // ================= TONAJ KONTROLÜ: gereken düğüm = makine tonajı / 45 =================
@@ -3019,6 +3077,7 @@ function renderShared() {
     tbl.append(body); wrap.append(tbl);
     const rb = el("button", "alt sm", "Resim olarak kaydet"); rb.type = "button";
     const gb = el("button", "alt sm", "GIF olarak kaydet"); gb.type = "button";
+    const gr = el("button", "alt sm", "🎨 GIF renkleri"); gr.type = "button"; gr.onclick = (e) => { e.stopPropagation(); gifRenkAc(); };
     const krBtn = el("button", "alt sm", "📊 Rekor / Özet"); krBtn.type = "button";
     krBtn.onclick = (e) => { e.stopPropagation(); try { window.kisiRekorGoster(uid, u.ad || ""); } catch (err) { console.error(err); } };
     const benim = uid === myId();
@@ -3042,7 +3101,7 @@ function renderShared() {
     };
     const satirKutu = el("div", "u-row"), sol = el("div", "u-sol"), sag = el("div", "u-ozet hide");
     sag.dataset.uid = uid;
-    sol.append(wrap, rb, gb, krBtn); satirKutu.append(sol, sag); card.append(satirKutu); box.append(card);
+    sol.append(wrap, rb, gb, gr, krBtn); satirKutu.append(sol, sag); card.append(satirKutu); box.append(card);
     grand += total;
   });
   try { ozetKartlar(); } catch (e) {}
