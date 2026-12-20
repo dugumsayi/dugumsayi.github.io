@@ -1520,9 +1520,10 @@ html.hz-kilit .sohbet-panel {
   }
 }
 
-/* Tablet modu kapalıyken MAKİNE sütunu dar olsun */
-body:not(.tablet-okunmayan-acik) #users td.sn,body:not(.tablet-okunmayan-acik) #agg td.sn,body:not(.tablet-okunmayan-acik) .u-sol td.sn{min-width:80px!important;width:auto!important;max-width:110px!important;padding:0 6px!important;font-size:14px!important;overflow-wrap:anywhere}
-body:not(.tablet-okunmayan-acik) #users th:first-child,body:not(.tablet-okunmayan-acik) #agg th:first-child,body:not(.tablet-okunmayan-acik) .u-sol th:first-child{min-width:70px!important;max-width:110px!important;padding:0 6px!important}
+/* Tablet modu kapalıyken MAKİNE sütunu dar olsun: tablo içeriğine göre daralır */
+body:not(.tablet-okunmayan-acik) #users table,body:not(.tablet-okunmayan-acik) #agg table,body:not(.tablet-okunmayan-acik) .u-sol table{width:max-content!important;min-width:0!important;max-width:100%!important;table-layout:auto!important}
+body:not(.tablet-okunmayan-acik) #users table th:first-child,body:not(.tablet-okunmayan-acik) #users table td:first-child,body:not(.tablet-okunmayan-acik) #agg table th:first-child,body:not(.tablet-okunmayan-acik) #agg table td:first-child,body:not(.tablet-okunmayan-acik) .u-sol table th:first-child,body:not(.tablet-okunmayan-acik) .u-sol table td:first-child{width:70px!important;min-width:60px!important;max-width:90px!important;padding:0 6px!important;font-size:14px!important;overflow-wrap:anywhere}
+body:not(.tablet-okunmayan-acik) #users table th:not(:first-child),body:not(.tablet-okunmayan-acik) #users table td:not(:first-child),body:not(.tablet-okunmayan-acik) #agg table th:not(:first-child),body:not(.tablet-okunmayan-acik) #agg table td:not(:first-child),body:not(.tablet-okunmayan-acik) .u-sol table th:not(:first-child),body:not(.tablet-okunmayan-acik) .u-sol table td:not(:first-child){width:auto!important;min-width:90px!important;padding:0 12px!important;font-size:15px!important;white-space:nowrap!important}
 body:not(.tablet-okunmayan-acik) #mineTbl td.m{min-width:100px}
 </style>
 </head>
