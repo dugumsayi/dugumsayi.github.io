@@ -6927,7 +6927,7 @@ window.kisiRekorGoster = async function (uid, ad) {
         g.liste.forEach(x => {
           const tr = el("tr"); tr.append(el("td", "", x.makine));
           kolon.forEach(c => tr.append(el("td", "", dolu(c)(x) ? fmt(num(x.r[c])) : "")));
-          const td = el("td"); td.append(rozet(x.top)); tr.append(td); govde.append(tr);
+          tr.append(el("td", "", fmt(x.top))); govde.append(tr);
         });
         t.append(ust, govde); kap.append(t); d.append(kap);
       };
