@@ -6868,6 +6868,7 @@ window.kisiRekorGoster = async function (uid, ad) {
 .gs-vardiya[open] summary::before{content:"▾"}
 .gs-vardiya summary span{flex:1}
 #gsIc .gs-yuksek{background:#15803d;color:#fff;border-radius:6px;padding:1px 8px}
+#gsIc .gs-dusuk{background:#b91c1c;color:#fff;border-radius:6px;padding:1px 8px}
 .gs-kaydir{overflow-x:auto;padding-bottom:12px}
 .gs-kaydir table{width:100%;border-collapse:collapse;font-size:14px}
 .gs-kaydir th,.gs-kaydir td{border:1px solid var(--line);padding:6px 8px;text-align:right}
@@ -6908,7 +6909,7 @@ window.kisiRekorGoster = async function (uid, ad) {
     ic.textContent = "";
     [...gruplar.values()].sort((a, b) => b.t.localeCompare(a.t) || b.vn - a.vn).forEach(g => {
       const k = g.t + "|" + g.vn, d = el("details", "gs-vardiya"), baslik = el("summary");
-      baslik.append(el("span", "", tarihYaz(g.t) + ", " + (VNO_AD[g.vn] || "?")), el("b", g.top >= 600 ? "gs-yuksek" : "", fmt(g.top)));
+      baslik.append(el("span", "", tarihYaz(g.t) + ", " + (VNO_AD[g.vn] || "?")), el("b", g.top >= 600 ? "gs-yuksek" : g.top < 500 ? "gs-dusuk" : "", fmt(g.top)));
       d.append(baslik);
       // Tablo yalnızca satıra tıklanınca oluşturulur
       const tabloKur = () => {
@@ -6921,7 +6922,7 @@ window.kisiRekorGoster = async function (uid, ad) {
         g.liste.forEach(x => {
           const tr = el("tr"); tr.append(el("td", "", x.makine));
           kolon.forEach(c => tr.append(el("td", "", dolu(c)(x) ? fmt(num(x.r[c])) : "")));
-          const td = el("td"); td.append(el("b", x.top >= 600 ? "gs-yuksek" : "", fmt(x.top))); tr.append(td); govde.append(tr);
+          const td = el("td"); td.append(el("b", x.top >= 600 ? "gs-yuksek" : x.top < 500 ? "gs-dusuk" : "", fmt(x.top))); tr.append(td); govde.append(tr);
         });
         t.append(ust, govde); kap.append(t); d.append(kap);
       };
