@@ -6855,5 +6855,91 @@ window.kisiRekorGoster = async function (uid, ad) {
 })();
 </script>
 
+<style>
+#gsPencere{width:min(760px,calc(100vw - 20px));max-height:90vh;max-height:90dvh;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg)}
+#gsPencere::backdrop{background:rgba(0,0,0,.55)}
+.gs-ust{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);padding:12px 14px;display:grid;gap:8px}
+.gs-bas{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#gsAra{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);padding:0 10px;font:inherit}
+#gsIc{padding:0 14px 14px}
+#gsIc h3{display:flex;justify-content:space-between;gap:10px;margin:16px 0 4px;font-size:15px}
+.gs-satir{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}
+.gs-satir b:first-child{min-width:48px}
+.gs-satir span{flex:1;color:var(--mut);font-size:14px}
+</style>
+<dialog id="gsPencere" aria-labelledby="gsBaslik">
+  <div class="gs-ust">
+    <div class="gs-bas"><strong id="gsBaslik">Geçmiş sayılarım</strong><button id="gsKapat" type="button" class="red sm">✕ Kapat</button></div>
+    <input id="gsAra" type="search" placeholder="Makine veya tarih ara (örn. S5, Kasım)" aria-label="Makine veya tarih ara">
+    <div id="gsOzet" class="mut" style="margin:0" aria-live="polite"></div>
+  </div>
+  <div id="gsIc"></div>
+</dialog>
+<script>
+// ---------- TÜM GEÇMİŞ SAYILARIM: tek pencerede liste ----------
+(() => {
+  const pencere = $("gsPencere"), ara = $("gsAra"), ozet = $("gsOzet"), ic = $("gsIc");
+  const AD = { n1: "A tarafı", n2: "B tarafı", n3: "Genel", n4: "Ek", n5: "Ek", n6: "Ek" };
+  let satirlar = [], not = "", istek = 0;
+  const tarihYaz = t => new Date(t + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" });
+
+  function ciz() {
+    const q = ara.value.trim().toLocaleLowerCase("tr-TR");
+    const gruplar = new Map(); let toplam = 0, adet = 0;
+    satirlar.forEach(r => {
+      const dolu = COLS.filter(k => r[k] != null && r[k] !== "");
+      if (!dolu.length) return;
+      const makine = String(r.name || "").trim() || "—", vn = Number(r.vno) || 0;
+      if (q) {
+        const m = tonajAnahtar(q), uyar = m ? tonajAnahtar(makine) === m : (makine + " " + tarihYaz(r.tarih)).toLocaleLowerCase("tr-TR").includes(q);
+        if (!uyar) return;
+      }
+      const k = r.tarih + "|" + vn, g = gruplar.get(k) || { t: r.tarih, vn, top: 0, liste: [] };
+      g.liste.push({ makine, top: rsum(r), ayrinti: dolu.map(c => AD[c] + ": " + fmt(num(r[c]))).join(", ") });
+      g.top += rsum(r); toplam += rsum(r); adet++; gruplar.set(k, g);
+    });
+    ic.textContent = "";
+    [...gruplar.values()].sort((a, b) => b.t.localeCompare(a.t) || b.vn - a.vn).forEach(g => {
+      const h = el("h3"); h.append(el("span", "", tarihYaz(g.t) + ", " + (VNO_AD[g.vn] || "?")), el("span", "", fmt(g.top))); ic.append(h);
+      g.liste.forEach(x => { const s = el("div", "gs-satir"); s.append(el("b", "", x.makine), el("span", "", x.ayrinti), el("b", "", fmt(x.top))); ic.append(s); });
+    });
+    if (!adet) ic.append(el("p", "mut", q ? "Aramanıza uyan kayıt yok." : "Henüz kayıtlı sayınız yok."));
+    ozet.textContent = (not ? not + " " : "") + gruplar.size + " vardiya, " + adet + " kayıt, toplam " + fmt(toplam);
+  }
+
+  async function ac() {
+    if (!me) return;
+    const uid = myId(), no = ++istek, anahtar = "tumSayilarim:" + uid;
+    satirlar = []; not = ""; ara.value = "";
+    ic.textContent = ""; ozet.textContent = "Yükleniyor…";
+    if (!pencere.open) pencere.showModal();
+    try {
+      const hepsi = [];
+      for (let from = 0; ; from += 1000) {   // tek sorguda en fazla 1000 satır gelir
+        const { data, error } = await sb.from("sayilar").select("tarih,vno,satir,name,n1,n2,n3,n4,n5,n6")
+          .eq("user_id", uid).order("tarih").order("vno").order("satir").range(from, from + 999);
+        if (error) throw error;
+        hepsi.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      if (no !== istek || uid !== myId()) return;
+      satirlar = hepsi; lsSet(anahtar, hepsi);
+    } catch (e) {
+      if (no !== istek || uid !== myId()) return;
+      const k = lsGet(anahtar, null);
+      if (!k) { ozet.textContent = ""; ic.textContent = ""; ic.append(el("p", "mut", "Sayılar yüklenemedi. İnternet bağlantınızı kontrol edip pencereyi yeniden açın.")); return; }
+      satirlar = k; not = "Bağlantı yok, son kaydedilen liste gösteriliyor.";
+    }
+    ciz();
+  }
+
+  const btn = el("button", "alt", "📒 Geçmiş sayılarım"); btn.type = "button"; btn.id = "gsBtn"; btn.onclick = ac;
+  $("profilBtn").before(btn);
+  $("gsKapat").onclick = () => pencere.close();
+  pencere.onclick = e => { if (e.target === pencere) pencere.close(); };
+  pencere.onclose = () => { istek++; satirlar = []; ic.textContent = ""; };
+  ara.oninput = ciz;
+})();
+</script>
 </body>
 </html>
