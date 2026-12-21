@@ -6869,6 +6869,7 @@ window.kisiRekorGoster = async function (uid, ad) {
 .gs-vardiya summary span{flex:1}
 #gsIc .gs-yuksek{background:#15803d;color:#fff;border-radius:6px;padding:1px 8px}
 #gsIc .gs-dusuk{background:#b91c1c;color:#fff;border-radius:6px;padding:1px 8px}
+.gs-sayac{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;color:var(--fg)}
 .gs-kaydir{overflow-x:auto;padding-bottom:12px}
 .gs-kaydir table{width:100%;border-collapse:collapse;font-size:14px}
 .gs-kaydir th,.gs-kaydir td{border:1px solid var(--line);padding:6px 8px;text-align:right}
@@ -6891,6 +6892,10 @@ window.kisiRekorGoster = async function (uid, ad) {
   const acik = new Set();   // açık bırakılan vardiya tabloları
   const tarihYaz = t => new Date(t + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" });
 
+  const DURUM = [["Çok iyi", "gs-yuksek"], ["Normal", ""], ["Kötü", "gs-dusuk"]];
+  const durum = n => DURUM[n >= 600 ? 0 : n >= 500 ? 1 : 2];
+  const rozet = n => el("b", durum(n)[1], fmt(n) + " " + durum(n)[0]);
+
   function ciz() {
     const q = ara.value.trim().toLocaleLowerCase("tr-TR");
     const gruplar = new Map(); let toplam = 0, adet = 0;
@@ -6909,7 +6914,7 @@ window.kisiRekorGoster = async function (uid, ad) {
     ic.textContent = "";
     [...gruplar.values()].sort((a, b) => b.t.localeCompare(a.t) || b.vn - a.vn).forEach(g => {
       const k = g.t + "|" + g.vn, d = el("details", "gs-vardiya"), baslik = el("summary");
-      baslik.append(el("span", "", tarihYaz(g.t) + ", " + (VNO_AD[g.vn] || "?")), el("b", g.top >= 600 ? "gs-yuksek" : g.top < 500 ? "gs-dusuk" : "", fmt(g.top)));
+      baslik.append(el("span", "", tarihYaz(g.t) + ", " + (VNO_AD[g.vn] || "?")), rozet(g.top));
       d.append(baslik);
       // Tablo yalnızca satıra tıklanınca oluşturulur
       const tabloKur = () => {
@@ -6922,7 +6927,7 @@ window.kisiRekorGoster = async function (uid, ad) {
         g.liste.forEach(x => {
           const tr = el("tr"); tr.append(el("td", "", x.makine));
           kolon.forEach(c => tr.append(el("td", "", dolu(c)(x) ? fmt(num(x.r[c])) : "")));
-          const td = el("td"); td.append(el("b", x.top >= 600 ? "gs-yuksek" : x.top < 500 ? "gs-dusuk" : "", fmt(x.top))); tr.append(td); govde.append(tr);
+          const td = el("td"); td.append(rozet(x.top)); tr.append(td); govde.append(tr);
         });
         t.append(ust, govde); kap.append(t); d.append(kap);
       };
@@ -6932,6 +6937,10 @@ window.kisiRekorGoster = async function (uid, ad) {
     });
     if (!adet) ic.append(el("p", "mut", q ? "Aramanıza uyan kayıt yok." : "Henüz kayıtlı sayınız yok."));
     ozet.textContent = (not ? not + " " : "") + gruplar.size + " vardiya, " + adet + " kayıt, toplam " + fmt(toplam);
+    const tops = [...gruplar.values()].map(g => g.top);
+    const sayac = el("div", "gs-sayac");
+    DURUM.forEach(d => sayac.append(el("b", d[1], d[0] + ": " + tops.filter(n => durum(n) === d).length + " defa")));
+    ozet.append(sayac);
   }
 
   async function ac() {
