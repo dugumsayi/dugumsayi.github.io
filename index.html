@@ -2597,11 +2597,13 @@ function gifRenkAc() {
 function tabloResim(tbl, baslik, dosya, bicim) {
   const gif = bicim === "gif";   // başarılı kaydedilirse/paylaşılırsa true döner (Promise)
   if (!tbl) { msg("Kaydedilecek tablo yok."); return Promise.resolve(false); }
-  const r0 = tbl.getBoundingClientRect(), m = gif ? 16 : 6, sc = gif ? 3 : 4;           // m: ince kenar payı, sc: çözünürlük çarpanı
+  const r0 = tbl.getBoundingClientRect(), m = gif ? 4 : 6, sc = gif ? 3 : 4;           // m: ince kenar payı, sc: çözünürlük çarpanı
   const bh = baslik ? 38 : 0;                                       // üstte kullanıcı adı şeridi (resimde ad görünsün)
-  let H = Math.ceil(r0.height + m * 2 + bh + (gif ? 16 : 0)), W = Math.ceil(r0.width + m * 2);
-  if (gif) { W = Math.max(W, Math.ceil(H * 0.8)); W += W % 2; H += H % 2; }   // GIF: dengeli oran + boşluk (WhatsApp kırpmasın), çift ölçü
-  const ox = (W - r0.width) / 2;                                    // tabloyu yatayda ortala
+  let H = Math.ceil(r0.height + m * 2 + bh), tw = r0.width;
+  if (gif) tw = Math.max(r0.width, Math.ceil(H * 0.8) - m * 2);       // GIF: sütunlar yatayda genişler, yanlarda boş alan kalmaz
+  let W = Math.ceil(tw + m * 2);
+  if (gif) { W += W % 2; H += H % 2; }                               // çift ölçü (WhatsApp videoya çevirirken)
+  const ox = m, fx = tw / r0.width;                                  // fx: GIF'te sütun genişletme oranı
   const ciz = (accent) => {          // accent: GIF karesinin rengi (null = tablonun kendi renkleri)
   const cv = document.createElement("canvas"); cv.width = W * sc; cv.height = H * sc;
   const c = cv.getContext("2d"); c.scale(sc, sc);
@@ -2609,16 +2611,16 @@ function tabloResim(tbl, baslik, dosya, bicim) {
   c.textAlign = "center"; c.textBaseline = "middle";
   if (baslik) {
     const th0 = tbl.querySelector("th"), ts = th0 ? getComputedStyle(th0) : null;
-    c.fillStyle = accent || (ts ? ts.backgroundColor : "#263650"); c.fillRect(ox, m, r0.width, bh);
-    c.strokeStyle = accent || (ts ? ts.borderTopColor : "#3b4a60"); c.lineWidth = 1.5; c.strokeRect(ox, m, r0.width, bh);
+    c.fillStyle = accent || (ts ? ts.backgroundColor : "#263650"); c.fillRect(ox, m, tw, bh);
+    c.strokeStyle = accent || (ts ? ts.borderTopColor : "#3b4a60"); c.lineWidth = 1.5; c.strokeRect(ox, m, tw, bh);
     const t = (secili || "").split("-"), tarih = t.length === 3 ? t[2] + "." + t[1] + "." + t[0] : "";
     c.fillStyle = accent ? "#fff" : (ts ? ts.color : "#fff"); c.font = "800 17px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
-    c.fillText(baslik + (tarih ? " · " + tarih : ""), ox + r0.width / 2, m + bh / 2, r0.width - 12);
+    c.fillText(baslik + (tarih ? " · " + tarih : ""), ox + tw / 2, m + bh / 2, tw - 12);
   }
   const sonSatir = tbl.rows[tbl.rows.length - 1];
   tbl.querySelectorAll("th,td").forEach(cell => {
     const rc = cell.getBoundingClientRect(), cs = getComputedStyle(cell);
-    const x = rc.left - r0.left + ox, y = rc.top - r0.top + m + bh, w = rc.width, h = rc.height;
+    const x = (rc.left - r0.left) * fx + ox, y = rc.top - r0.top + m + bh, w = rc.width * fx, h = rc.height;
     const vurgu = accent && (cell.tagName === "TH" || cell.parentElement === sonSatir);   // üst satır ve toplam satırı renkli
     c.fillStyle = vurgu ? accent : cs.backgroundColor; c.fillRect(x, y, w, h);
     c.strokeStyle = accent || cs.borderTopColor; c.lineWidth = 1.5; c.strokeRect(x, y, w, h);
