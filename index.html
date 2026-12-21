@@ -6977,5 +6977,95 @@ window.kisiRekorGoster = async function (uid, ad) {
   ara.oninput = ciz;
 })();
 </script>
+<style>
+#prfKutu{margin:14px 0}
+#prfKutu .prf-mola{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+</style>
+<script>
+// ---------- VARDİYA PERFORMANSI: her sayı girişinden sonra hız ve tahmin ----------
+function prfHesapla(list, vBas, mola, simdi) {
+  const DK = 60000, vBit = vBas + 480 * DK;
+  const calisma = (a, b) => Math.max(0, b - a - (mola ? Math.max(0, Math.min(b, mola[1]) - Math.max(a, mola[0])) : 0)) / DK;
+  const noktalar = []; let top = 0;
+  list.slice().sort((a, b) => a.t - b.t).forEach(l => {
+    top += l.f;
+    const s = noktalar[noktalar.length - 1];
+    if (s && l.t - s.ilk <= 3 * DK) { s.t = l.t; s.top = top; }   // 3 dk içindeki girişler tek ölçüm sayılır
+    else noktalar.push({ ilk: l.t, t: l.t, top });
+  });
+  let once = vBas, onceTop = 0;
+  const satirlar = [];
+  noktalar.forEach(n => {
+    if (n.top === onceTop) return;
+    const dk = calisma(once, n.t), atilan = n.top - onceTop;
+    const bas = mola && once >= mola[0] && once < mola[1] && n.t > mola[1] ? mola[1] : once;
+    satirlar.push({ bas, bit: n.t, atilan, hiz: dk >= 1 ? atilan / dk : null, top: n.top });
+    once = n.t; onceTop = n.top;
+  });
+  const dk = calisma(vBas, once), ort = dk >= 1 ? onceTop / dk : 0;
+  const tahmin = simdi < vBit && dk >= 20 && ort > 0 ? onceTop + ort * calisma(once, vBit) : null;
+  return { satirlar, toplam: onceTop, ort, tahmin, bitti: simdi >= vBit };
+}
+(() => {
+  const yer = $("mineTbl").closest(".scroll"), kutu = el("div"); kutu.id = "prfKutu"; yer.after(kutu);
+  const bas = el("h3", "", "Vardiya performansım"), molaSatir = el("div", "prf-mola"), ozet = el("p"), ic = el("div", "gs-kaydir");
+  const m1 = el("input"), m2 = el("input"); m1.type = m2.type = "time";
+  m1.setAttribute("aria-label", "Mola başlangıcı"); m2.setAttribute("aria-label", "Mola bitişi");
+  molaSatir.append(el("span", "", "Mola:"), m1, el("span", "", "–"), m2);
+  kutu.append(bas, molaSatir, ozet, ic);
+  let list = [], anahtar = "", istek = 0, zaman = 0, hata = false;
+  const saat = t => new Date(t).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
+  const sayi = (n, k) => n.toLocaleString("tr-TR", { maximumFractionDigits: k });
+  const molaAnahtar = () => "prfMola:" + gv;
+
+  function ciz() {
+    const vBas = yukluVardiyaBas();
+    const ms = v => { const [h, d] = v.split(":").map(Number); return vBas + ((h - gv * 8) * 60 + d) * 60000; };
+    const mola = m1.value && m2.value && ms(m2.value) > ms(m1.value) ? [ms(m1.value), ms(m2.value)] : null;
+    const p = prfHesapla(list, vBas, mola, simdiMs());
+    ic.textContent = "";
+    if (hata) { ozet.textContent = "Performans yüklenemedi. İnternet bağlantınızı kontrol edin."; return; }
+    if (!p.satirlar.length) { ozet.textContent = "Sayı ekledikçe performansınız burada görünecek."; return; }
+    ozet.textContent = "Toplam " + sayi(p.toplam, 2) + " · dakikada ortalama " + sayi(p.ort, 2) +
+      (p.bitti ? " · vardiya bitti" : p.tahmin != null ? " · vardiya sonu tahmini " + sayi(p.tahmin, 0) : "");
+    const t = el("table"), h = el("thead"), tr = el("tr"), g = el("tbody");
+    ["Saat aralığı", "Atılan", "Dakikada", "Toplam"].forEach(x => tr.append(el("th", "", x))); h.append(tr);
+    p.satirlar.forEach(s => {
+      const r = el("tr");
+      [saat(s.bas) + "–" + saat(s.bit), sayi(s.atilan, 2), s.hiz == null ? "—" : sayi(s.hiz, 2), sayi(s.top, 2)].forEach(x => r.append(el("td", "", x)));
+      g.append(r);
+    });
+    t.append(h, g); ic.append(t);
+  }
+
+  async function yukle() {
+    const uid = myId(), vBas = yukluVardiyaBas(), no = ++istek;
+    kutu.classList.toggle("hide", !uid);
+    if (!uid || !sb) return;
+    const k = uid + "|" + secili + "|" + gv;
+    if (k !== anahtar) {
+      anahtar = k; list = []; hata = false;
+      const m = lsGet(molaAnahtar(), gv === 1 ? ["12:20", "13:00"] : ["", ""]);
+      m1.value = m[0]; m2.value = m[1]; ciz();
+    }
+    try {
+      const { data, error } = await sb.from("sayi_log").select("zaman,sutun,eski,yeni")
+        .eq("user_id", uid).eq("tarih", secili).order("zaman").limit(1000);
+      if (error) throw error;
+      if (no !== istek) return;
+      list = (data || []).filter(l => l.sutun !== "makine")
+        .map(l => ({ t: new Date(l.zaman).getTime(), f: logFark(l) || 0 }))
+        .filter(l => vbBul(l.t) === vBas);
+      hata = false;
+    } catch (e) { if (no !== istek) return; hata = !list.length; }
+    ciz();
+  }
+  const planla = () => { clearTimeout(zaman); zaman = setTimeout(yukle, 1500); };
+  m1.onchange = m2.onchange = () => { lsSet(molaAnahtar(), [m1.value, m2.value]); ciz(); };
+  new MutationObserver(planla).observe($("mineTbl"), { childList: true, subtree: true, characterData: true });
+  setInterval(yukle, 60000);
+  planla();
+})();
+</script>
 </body>
 </html>
