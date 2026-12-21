@@ -6862,10 +6862,15 @@ window.kisiRekorGoster = async function (uid, ad) {
 .gs-bas{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #gsAra{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);padding:0 10px;font:inherit}
 #gsIc{padding:0 14px 14px}
-#gsIc h3{display:flex;justify-content:space-between;gap:10px;margin:16px 0 4px;font-size:15px}
-.gs-satir{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}
-.gs-satir b:first-child{min-width:48px}
-.gs-satir span{flex:1;color:var(--mut);font-size:14px}
+.gs-vardiya{border-bottom:1px solid var(--line)}
+.gs-vardiya summary{display:flex;justify-content:space-between;gap:10px;padding:12px 0;cursor:pointer;font-weight:600}
+.gs-vardiya summary::before{content:"▸";color:var(--mut)}
+.gs-vardiya[open] summary::before{content:"▾"}
+.gs-vardiya summary span{flex:1}
+.gs-kaydir{overflow-x:auto;padding-bottom:12px}
+.gs-kaydir table{width:100%;border-collapse:collapse;font-size:14px}
+.gs-kaydir th,.gs-kaydir td{border:1px solid var(--line);padding:6px 8px;text-align:right}
+.gs-kaydir th:first-child,.gs-kaydir td:first-child{text-align:left}
 </style>
 <dialog id="gsPencere" aria-labelledby="gsBaslik">
   <div class="gs-ust">
@@ -6881,6 +6886,7 @@ window.kisiRekorGoster = async function (uid, ad) {
   const pencere = $("gsPencere"), ara = $("gsAra"), ozet = $("gsOzet"), ic = $("gsIc");
   const AD = { n1: "A tarafı", n2: "B tarafı", n3: "Genel", n4: "Ek", n5: "Ek", n6: "Ek" };
   let satirlar = [], not = "", istek = 0;
+  const acik = new Set();   // açık bırakılan vardiya tabloları
   const tarihYaz = t => new Date(t + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" });
 
   function ciz() {
@@ -6895,13 +6901,32 @@ window.kisiRekorGoster = async function (uid, ad) {
         if (!uyar) return;
       }
       const k = r.tarih + "|" + vn, g = gruplar.get(k) || { t: r.tarih, vn, top: 0, liste: [] };
-      g.liste.push({ makine, top: rsum(r), ayrinti: dolu.map(c => AD[c] + ": " + fmt(num(r[c]))).join(", ") });
+      g.liste.push({ makine, top: rsum(r), r });
       g.top += rsum(r); toplam += rsum(r); adet++; gruplar.set(k, g);
     });
     ic.textContent = "";
     [...gruplar.values()].sort((a, b) => b.t.localeCompare(a.t) || b.vn - a.vn).forEach(g => {
-      const h = el("h3"); h.append(el("span", "", tarihYaz(g.t) + ", " + (VNO_AD[g.vn] || "?")), el("span", "", fmt(g.top))); ic.append(h);
-      g.liste.forEach(x => { const s = el("div", "gs-satir"); s.append(el("b", "", x.makine), el("span", "", x.ayrinti), el("b", "", fmt(x.top))); ic.append(s); });
+      const k = g.t + "|" + g.vn, d = el("details", "gs-vardiya"), baslik = el("summary");
+      baslik.append(el("span", "", tarihYaz(g.t) + ", " + (VNO_AD[g.vn] || "?")), el("b", "", fmt(g.top)));
+      d.append(baslik);
+      // Tablo yalnızca satıra tıklanınca oluşturulur
+      const tabloKur = () => {
+        if (d.querySelector("table")) return;
+        const dolu = c => x => x.r[c] != null && x.r[c] !== "";
+        const kolon = COLS.filter(c => g.liste.some(dolu(c)));
+        const kap = el("div", "gs-kaydir"), t = el("table"), bas = el("tr"), govde = el("tbody");
+        ["MAKİNE", ...kolon.map(c => AD[c]), "TOPLAM"].forEach(x => bas.append(el("th", "", x)));
+        const ust = el("thead"); ust.append(bas);
+        g.liste.forEach(x => {
+          const tr = el("tr"); tr.append(el("td", "", x.makine));
+          kolon.forEach(c => tr.append(el("td", "", dolu(c)(x) ? fmt(num(x.r[c])) : "")));
+          tr.append(el("td", "", fmt(x.top))); govde.append(tr);
+        });
+        t.append(ust, govde); kap.append(t); d.append(kap);
+      };
+      if (acik.has(k)) { d.open = true; tabloKur(); }
+      d.ontoggle = () => { if (d.open) { acik.add(k); tabloKur(); } else acik.delete(k); };
+      ic.append(d);
     });
     if (!adet) ic.append(el("p", "mut", q ? "Aramanıza uyan kayıt yok." : "Henüz kayıtlı sayınız yok."));
     ozet.textContent = (not ? not + " " : "") + gruplar.size + " vardiya, " + adet + " kayıt, toplam " + fmt(toplam);
@@ -6910,7 +6935,7 @@ window.kisiRekorGoster = async function (uid, ad) {
   async function ac() {
     if (!me) return;
     const uid = myId(), no = ++istek, anahtar = "tumSayilarim:" + uid;
-    satirlar = []; not = ""; ara.value = "";
+    satirlar = []; not = ""; ara.value = ""; acik.clear();
     ic.textContent = ""; ozet.textContent = "Yükleniyor…";
     if (!pencere.open) pencere.showModal();
     try {
