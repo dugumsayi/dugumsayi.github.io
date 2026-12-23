@@ -7015,7 +7015,7 @@ function prfHesapla(list, vBas, mola, simdi) {
     if (n.top === onceTop) return;
     const dk = calisma(once, n.t), atilan = n.top - onceTop;
     const bas = mola && once >= mola[0] && once < mola[1] && n.t > mola[1] ? mola[1] : once;
-    satirlar.push({ bas, bit: n.t, atilan, hiz: dk >= 1 ? atilan / dk : null, top: n.top });
+    satirlar.push({ bas, bit: n.t, dk, atilan, hiz: dk >= 1 ? atilan / dk : null, top: n.top });
     once = n.t; onceTop = n.top;
   });
   const dk = calisma(vBas, once), ort = dk >= 1 ? onceTop / dk : 0;
@@ -7050,7 +7050,7 @@ function prfHesapla(list, vBas, mola, simdi) {
     ["Saat aralığı", "Atılan", "Dakikada", "Toplam"].forEach(x => tr.append(el("th", "", x))); h.append(tr);
     p.satirlar.forEach(s => {
       const r = el("tr");
-      [saat(s.bas) + "–" + saat(s.bit), sayi(s.atilan, 2), s.hiz == null ? "—" : sayi(s.hiz, 2), sayi(s.top, 2)].forEach(x => r.append(el("td", "", x)));
+      [saat(s.bas) + "–" + saat(s.bit) + " (" + sayi(s.dk, 0) + " dk)", sayi(s.atilan, 2), s.hiz == null ? "—" : sayi(s.hiz, 2), sayi(s.top, 2)].forEach(x => r.append(el("td", "", x)));
       g.append(r);
     });
     t.append(h, g); ic.append(t);
