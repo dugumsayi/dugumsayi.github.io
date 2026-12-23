@@ -2985,19 +2985,24 @@ function tonajPanelCiz(kap, R) {
     gNo.forEach(g => {
       const L = gruplu.filter(x => x.grup === g);
       const tg = L.reduce((p, x) => p + x.g, 0), ta = L.reduce((p, x) => p + at(x), 0), tf = Math.round((tg - ta) * 100) / 100;
-      const gKalan = L.reduce((p, x) => p + kalanX(x), 0);   // gruptaki eksik makinelerin kalan toplamı
+      const gEksik = Math.round(L.reduce((p, x) => p + Math.max(0, fx(x)), 0) * 100) / 100;   // gerekene kalan (makine bazında)
+      const gFull = L.reduce((p, x) => p + HEDEF_POZ - Math.max(0, at(x)) % HEDEF_POZ, 0);   // fulle kalan
+      const gHucre = el("td");
+      gHucre.append(el("div", gEksik > 0 ? "tn-eksik" : "tn-tamam", "Gerekene kalan: " + kalanMetin(gEksik)), el("div", "", "Fulle kalan: " + kalanMetin(gFull)));
       const hr = el("tr", "tn-grup-bas");
       hr.append(el("td", "", g + ". Grup · " + L.length + " makine"), el("td", "", fmt(tg)), el("td", "", fmt(ta)),
-        el("td", tf > 0 ? "tn-eksik" : "tn-tamam", fark(tf)), el("td", gKalan > 0 ? "tn-eksik" : "tn-tamam", kalanMetin(gKalan)), el("td", tf > 0 ? "tn-eksik" : "tn-tamam", tf > 0 ? "✗ eksik" : "✓ tamam"));
+        el("td", tf > 0 ? "tn-eksik" : "tn-tamam", fark(tf)), gHucre, el("td", tf > 0 ? "tn-eksik" : "tn-tamam", tf > 0 ? "✗ eksik" : "✓ tamam"));
       gt.append(hr);
       tikla(hr.children[2], "g" + g, hr, L, true); if (gecmisAcik.has("g" + g)) gt.append(zamanSatir(L, true));
       L.forEach(x => {
         const f = fx(x), r = el("tr", (ben[x.k] || 0) > 0 ? "tn-ben" : "");
         const durum = at(x) <= 0 ? "— atılmadı" : (f > 0 ? "✗ eksik" : "✓ tamam");
         const tamTur = tur384(x), turKalan = Math.max(0, HEDEF_POZ - (Math.max(0, at(x)) - tamTur * HEDEF_POZ));
-        const turYazi = tamTur + " kere fullendi" + (turKalan < HEDEF_POZ ? " · sonraki fullenmeye " + fmt(turKalan) + " kaldı" : "");
+        const kHucre = el("td");
+        kHucre.append(el("div", f > 0 ? "tn-eksik" : "tn-tamam", "Gerekene kalan: " + fmt(Math.max(0, f))),
+          el("div", "", "Fulle kalan: " + fmt(turKalan) + " (" + tamTur + " kere fullendi)"));
         r.append(el("td", "", x.k), el("td", "", fmt(x.g)), el("td", "", fmt(at(x))),
-          el("td", f > 0 ? "tn-eksik" : "tn-tamam", fark(f)), el("td", tamTur > 0 ? "tn-tamam" : (turKalan < HEDEF_POZ ? "tn-eksik" : "tn-yok"), turYazi), el("td", f > 0 ? "tn-eksik" : (at(x) <= 0 ? "tn-yok" : "tn-tamam"), durum));
+          el("td", f > 0 ? "tn-eksik" : "tn-tamam", fark(f)), kHucre, el("td", f > 0 ? "tn-eksik" : (at(x) <= 0 ? "tn-yok" : "tn-tamam"), durum));
         gt.append(r);
         tikla(r.children[2], "m" + x.k, r, [x]); if (gecmisAcik.has("m" + x.k)) gt.append(zamanSatir([x]));
       });
