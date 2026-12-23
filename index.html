@@ -2907,12 +2907,14 @@ function tonajPanelCiz(kap, R) {
       const bugunISO = bugunYerel.getFullYear() + "-" + String(bugunYerel.getMonth() + 1).padStart(2, "0") + "-" + String(bugunYerel.getDate()).padStart(2, "0");
       const yeniBasTarih = new Date(yeniDongu + "T12:00:00");
       const bugunTarih = new Date(bugunISO + "T12:00:00");
-      const yeniyeKalan = Math.max(0, Math.ceil((yeniBasTarih - bugunTarih) / 86400000));
+      const yeniyeKalan = Math.round((yeniBasTarih - bugunTarih) / 86400000); // eksi ise tarih geçmiştir
       const yeniDonguBilgi = el("div", "tn-say");
       yeniDonguBilgi.style.cssText = "margin-top:7px;padding:7px 10px;border-radius:7px;background:var(--bg);border:1px solid var(--line);font-weight:700";
       yeniDonguBilgi.textContent = yeniyeKalan > 0
         ? "⏳ Yeni vardiya döngüsüne " + yeniyeKalan + " gün kaldı · Başlangıç: " + fmtG(yeniDongu) + " saat 08:00"
-        : "🔄 Yeni vardiya döngüsü bugün başlıyor · " + fmtG(yeniDongu) + " saat 08:00";
+        : yeniyeKalan === 0
+        ? "🔄 Yeni vardiya döngüsü bugün başlıyor · " + fmtG(yeniDongu) + " saat 08:00"
+        : "ℹ Bu döngü " + fmtG(e) + " tarihinde bitti (" + (1 - yeniyeKalan) + " gün önce). Yeni döngünün ilk ve son sayı gününü yukarıdan seçin.";
       kipBar.append("  → " + fmtG(b) + " (08:00–16:00 vardiyası) – " + fmtG(e) + " (08:00–16:00 vardiyası) · " + gun + " gün · çalışma günü: " + cg.length + " · kalan çalışma günü (seçili günden itibaren): " + kg.length, hazir, satir, tatSatir, yeniDonguBilgi);
     } else if (atKip !== "tum") kipBar.append("  → " + new Date(secili + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" }) + (atKip === "vardiya" ? " · " + (VNO_AD[gv] || "?") : ""));
     gd.append(kipBar);
