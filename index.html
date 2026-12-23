@@ -2746,15 +2746,26 @@ const gunKaydir = (t, n) => new Date(new Date(t + "T12:00:00Z").getTime() + n * 
 // Vardiya döngüsü: ilk sayı günü (08:00–16:00 vardiyası) → son sayı günü (08:00–16:00 vardiyası, dahil). Aradaki tatil günleri sayılmaz.
 const DONGULER = [["2026-11-01", "2026-11-18"], ["2026-11-21", "2026-12-12"]];   // bilinen dönemler (başlangıç, bitiş)
 let donguB = null, donguE = null;
+// Döngü biten günün ertesi günü yenisi başlar; süre, temel alınan döngünün süresidir (son bilinen: 22 gün)
+const donguBugun = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const donguEkle = (t, n) => new Date(Date.parse(t + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+const guncelDongu = () => {
+  const k = lsGet("donguTemelV1", null);   // kullanıcının elle girdiği güncel döngü
+  let [b, e] = k && k[0] && k[1] && k[0] <= k[1] ? k : DONGULER[DONGULER.length - 1];
+  const uzunluk = Math.round((Date.parse(e) - Date.parse(b)) / 86400000) + 1;
+  while (e < donguBugun()) { b = donguEkle(e, 1); e = donguEkle(b, uzunluk - 1); }
+  return [b, e];
+};
+let donguElle = false;   // geçmiş bir döngü yalnızca bu oturumda görüntülenir
 const donguAralik = () => {
-  if (!donguB || !donguE) {
-    const k = lsGet("donguAralikV2", null);
-    if (k && k[0] && k[1]) { donguB = k[0]; donguE = k[1]; }
-    else { const d = DONGULER.find(x => secili >= x[0] && secili <= x[1]) || DONGULER[DONGULER.length - 1]; donguB = d[0]; donguE = d[1]; }
-  }
+  if (!donguElle) [donguB, donguE] = guncelDongu();
   return [donguB, donguE];
 };
-const donguAyarla = (b, e) => { donguB = b; donguE = e; lsSet("donguAralikV2", [b, e]); };
+const donguAyarla = (b, e) => {
+  donguB = b; donguE = e;
+  donguElle = true;
+  if (b <= e && e >= donguBugun()) { lsSet("donguTemelV1", [b, e]); donguElle = false; }
+};
 // (tarih, vardiya no) döngü aralığında mı? İlk gün 08:00 vardiyasından başlar, son gün 08:00–16:00 vardiyasında biter.
 const donguIcinde = (t, n) => { const [b, e] = donguAralik(); return (t > b || (t === b && n >= 1)) && (t < e || (t === e && n === 0)); };
 const gecmisAcik = new Set();   // açık bırakılan "ne zaman yazılmış" satırları
@@ -2893,7 +2904,7 @@ function tonajPanelCiz(kap, R) {
       const satir = el("div", "tn-not"); satir.style.marginTop = "6px";
       satir.append("İlk sayı günü:", mk(b, v => donguAyarla(v, donguE)), " Son sayı günü:", mk(e, v => donguAyarla(donguB, v)));
       const hazir = el("div", "tn-not"); hazir.style.marginTop = "6px";
-      DONGULER.forEach(([x, y]) => { const bt = el("button", "alt sm", fmtG(x).replace(" 2026", "") + " – " + fmtG(y).replace(" 2026", "")); bt.type = "button"; bt.style.marginRight = "6px"; if (x === b && y === e) bt.style.outline = "2px solid var(--vc,#4f8cff)"; bt.onclick = () => { donguAyarla(x, y); renderShared(); }; hazir.append(bt); });
+      [...new Map([...DONGULER, guncelDongu()].map(d => [d.join(), d])).values()].forEach(([x, y]) => { const bt = el("button", "alt sm", fmtG(x).replace(/ \d{4}$/, "") + " – " + fmtG(y).replace(/ \d{4}$/, "")); bt.type = "button"; bt.style.marginRight = "6px"; if (x === b && y === e) bt.style.outline = "2px solid var(--vc,#4f8cff)"; bt.onclick = () => { donguAyarla(x, y); renderShared(); }; hazir.append(bt); });
       const gun = Math.round((new Date(e + "T12:00:00Z") - new Date(b + "T12:00:00Z")) / 86400000) + 1;
       const cg = calismaGunleri(b, e), kg = cg.filter(t => t >= secili);
       kalanGun = kg.length;
