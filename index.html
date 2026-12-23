@@ -6994,7 +6994,7 @@ window.kisiRekorGoster = async function (uid, ad) {
 })();
 </script>
 <style>
-#prfKutu{margin:14px 0}
+#prfKutu{margin:14px 0;padding:12px}
 #prfKutu .prf-mola{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 </style>
 <script>
@@ -7023,20 +7023,22 @@ function prfHesapla(list, vBas, mola, simdi) {
   return { satirlar, toplam: onceTop, ort, tahmin, bitti: simdi >= vBit };
 }
 (() => {
-  const yer = $("mineTbl").closest(".scroll"), kutu = el("div"); kutu.id = "prfKutu"; yer.after(kutu);
+  const kutu = el("div", "panel"); kutu.id = "prfKutu"; $("gunPanel").before(kutu);   // #app dışında: vardiya kapanınca da görünür
+    const onceBtn = el("button", "alt sm"); onceBtn.type = "button"; let onceki = false;
+    const prfBas = () => yukluVardiyaBas() - (onceki ? 8 * 3600000 : 0);
   const bas = el("h3", "", "Vardiya performansım"), molaSatir = el("div", "prf-mola"), ozet = el("p"), ic = el("div", "gs-kaydir");
   const m1 = el("input"), m2 = el("input"); m1.type = m2.type = "time";
   m1.setAttribute("aria-label", "Mola başlangıcı"); m2.setAttribute("aria-label", "Mola bitişi");
   molaSatir.append(el("span", "", "Mola:"), m1, el("span", "", "–"), m2);
-  kutu.append(bas, molaSatir, ozet, ic);
+  kutu.append(bas, onceBtn, molaSatir, ozet, ic);
   let list = [], anahtar = "", istek = 0, zaman = 0, hata = false;
   const saat = t => new Date(t).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
   const sayi = (n, k) => n.toLocaleString("tr-TR", { maximumFractionDigits: k });
-  const molaAnahtar = () => "prfMola:" + gv;
+  const molaAnahtar = () => "prfMola:" + vnoBul(prfBas());
 
   function ciz() {
-    const vBas = yukluVardiyaBas();
-    const ms = v => { const [h, d] = v.split(":").map(Number); return vBas + ((h - gv * 8) * 60 + d) * 60000; };
+    const vBas = prfBas(), vno = vnoBul(vBas);
+    const ms = v => { const [h, d] = v.split(":").map(Number); return vBas + ((h - vno * 8) * 60 + d) * 60000; };
     const mola = m1.value && m2.value && ms(m2.value) > ms(m1.value) ? [ms(m1.value), ms(m2.value)] : null;
     const p = prfHesapla(list, vBas, mola, simdiMs());
     ic.textContent = "";
@@ -7055,18 +7057,20 @@ function prfHesapla(list, vBas, mola, simdi) {
   }
 
   async function yukle() {
-    const uid = myId(), vBas = yukluVardiyaBas(), no = ++istek;
+    const uid = myId(), vBas = prfBas(), no = ++istek;
+      onceBtn.textContent = onceki ? "Seçili vardiyaya dön" : "Önceki vardiyayı göster";
     kutu.classList.toggle("hide", !uid);
     if (!uid || !sb) return;
-    const k = uid + "|" + secili + "|" + gv;
+    const tarih = new Date(vBas).toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+      const k = uid + "|" + vBas;
     if (k !== anahtar) {
       anahtar = k; list = []; hata = false;
-      const m = lsGet(molaAnahtar(), gv === 1 ? ["12:20", "13:00"] : ["", ""]);
+      const m = lsGet(molaAnahtar(), vnoBul(vBas) === 1 ? ["12:20", "13:00"] : ["", ""]);
       m1.value = m[0]; m2.value = m[1]; ciz();
     }
     try {
       const { data, error } = await sb.from("sayi_log").select("zaman,sutun,eski,yeni")
-        .eq("user_id", uid).eq("tarih", secili).order("zaman").limit(1000);
+        .eq("user_id", uid).eq("tarih", tarih).order("zaman").limit(1000);
       if (error) throw error;
       if (no !== istek) return;
       list = (data || []).filter(l => l.sutun !== "makine")
@@ -7078,7 +7082,9 @@ function prfHesapla(list, vBas, mola, simdi) {
   }
   const planla = () => { clearTimeout(zaman); zaman = setTimeout(yukle, 1500); };
   m1.onchange = m2.onchange = () => { lsSet(molaAnahtar(), [m1.value, m2.value]); ciz(); };
-  new MutationObserver(planla).observe($("mineTbl"), { childList: true, subtree: true, characterData: true });
+  onceBtn.onclick = () => { onceki = !onceki; yukle(); };
+    const izle = new MutationObserver(planla);
+    [$("mineTbl"), $("vnoSekme")].forEach(x => izle.observe(x, { childList: true, subtree: true, characterData: true }));
   setInterval(yukle, 60000);
   planla();
 })();
