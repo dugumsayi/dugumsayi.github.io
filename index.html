@@ -2657,11 +2657,14 @@ const VARDIYA_HEDEF = 92;   // vardiya başına atılması gereken düğüm
 let kalanGun = 0;   // döngü modunda: seçili günden döngü sonuna kalan çalışma günü
 const tatilGunleri = () => lsGet("tatilGunleriV1", []);
 // Çalışma günü: hafta sonu ve tatil listesindeki günler sayılmaz
+// 13 Aralık 2026'dan itibaren 24 günlük düzen: 6 sabah, 2 tatil, 6 akşam, 2 tatil, 6 gece, 2 tatil
+const rotaMi = (b, e) => b >= "2026-12-13" && Date.parse(e) - Date.parse(b) === 23 * 86400000;
 const calismaGunleri = (b, e) => {
   const tat = new Set(tatilGunleri()), r = [];
   for (let d = new Date(b + "T12:00:00Z"); d <= new Date(e + "T12:00:00Z"); d = new Date(d.getTime() + 86400000)) {
     const w = d.getUTCDay(), t = d.toISOString().slice(0, 10);
-    if (w !== 0 && w !== 6 && !tat.has(t)) r.push(t);
+    const calisilir = rotaMi(b, e) ? Math.round((d - new Date(b + "T12:00:00Z")) / 86400000) % 8 < 6 : w !== 0 && w !== 6;
+    if (calisilir && !tat.has(t)) r.push(t);
   }
   return r;
 };
@@ -2744,13 +2747,13 @@ let gecmisMap = null, gecmisDetay = {}, gecmisZaman = 0, gecmisYukleniyor = fals
 let atKip = "tum", atYon = "son";   
 const gunKaydir = (t, n) => new Date(new Date(t + "T12:00:00Z").getTime() + n * 86400000).toISOString().slice(0, 10);
 // Vardiya döngüsü: ilk sayı günü (08:00–16:00 vardiyası) → son sayı günü (08:00–16:00 vardiyası, dahil). Aradaki tatil günleri sayılmaz.
-const DONGULER = [["2026-11-01", "2026-11-18"], ["2026-11-21", "2026-12-12"]];   // bilinen dönemler (başlangıç, bitiş)
+const DONGULER = [["2026-11-01", "2026-11-18"], ["2026-11-21", "2026-12-12"], ["2026-12-13", "2027-01-05"]];   // bilinen dönemler (başlangıç, bitiş)
 let donguB = null, donguE = null;
 // Döngü biten günün ertesi günü yenisi başlar; süre, temel alınan döngünün süresidir (son bilinen: 22 gün)
 const donguBugun = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const donguEkle = (t, n) => new Date(Date.parse(t + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 const guncelDongu = () => {
-  const k = lsGet("donguTemelV1", null);   // kullanıcının elle girdiği güncel döngü
+  const k = lsGet("donguTemelV2", null);   // kullanıcının elle girdiği güncel döngü
   let [b, e] = k && k[0] && k[1] && k[0] <= k[1] ? k : DONGULER[DONGULER.length - 1];
   const uzunluk = Math.round((Date.parse(e) - Date.parse(b)) / 86400000) + 1;
   while (e < donguBugun()) { b = donguEkle(e, 1); e = donguEkle(b, uzunluk - 1); }
@@ -2764,10 +2767,10 @@ const donguAralik = () => {
 const donguAyarla = (b, e) => {
   donguB = b; donguE = e;
   donguElle = true;
-  if (b <= e && e >= donguBugun()) { lsSet("donguTemelV1", [b, e]); donguElle = false; }
+  if (b <= e && e >= donguBugun()) { lsSet("donguTemelV2", [b, e]); donguElle = false; }
 };
-// (tarih, vardiya no) döngü aralığında mı? İlk gün 08:00 vardiyasından başlar, son gün 08:00–16:00 vardiyasında biter.
-const donguIcinde = (t, n) => { const [b, e] = donguAralik(); return (t > b || (t === b && n >= 1)) && (t < e || (t === e && n === 0)); };
+// (tarih, vardiya no) döngü aralığında mı? İlk gün 08:00'de başlar, son günün ertesi sabahı 08:00'de biter.
+const donguIcinde = (t, n) => { const [b, e] = donguAralik(); return (t > b || (t === b && n >= 1)) && (t <= e || (t === donguEkle(e, 1) && n === 0)); };
 const gecmisAcik = new Set();   // açık bırakılan "ne zaman yazılmış" satırları
 async function gecmisYukle(zorla) {
   if (!sb || !navigator.onLine || gecmisYukleniyor) return;
@@ -2911,7 +2914,7 @@ function tonajPanelCiz(kap, R) {
       const tI = el("input"); tI.type = "text"; tI.placeholder = "2026-11-24, 2026-11-25"; tI.value = tatilGunleri().join(", "); tI.style.cssText = "height:30px;border-radius:6px;padding:0 6px;margin:0 6px;width:260px";
       tI.onchange = () => { lsSet("tatilGunleriV1", tI.value.split(/[\s,;]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x))); renderShared(); };
       const tatSatir = el("div", "tn-not"); tatSatir.style.marginTop = "6px";
-      tatSatir.append("Ek tatil günleri (hafta sonu zaten sayılmaz):", tI);
+      tatSatir.append(rotaMi(b, e) ? "Ek tatil günleri (vardiya tatilleri zaten sayılmaz):" : "Ek tatil günleri (hafta sonu zaten sayılmaz):", tI);
       // Mevcut döngü bittikten sonraki gün yeni vardiya döngüsünün başlangıcıdır.
       const yeniDongu = gunKaydir(e, 1);
       const bugunYerel = new Date();
@@ -2926,7 +2929,7 @@ function tonajPanelCiz(kap, R) {
         : yeniyeKalan === 0
         ? "🔄 Yeni vardiya döngüsü bugün başlıyor · " + fmtG(yeniDongu) + " saat 08:00"
         : "ℹ Bu döngü " + fmtG(e) + " tarihinde bitti (" + (1 - yeniyeKalan) + " gün önce). Yeni döngünün ilk ve son sayı gününü yukarıdan seçin.";
-      kipBar.append("  → " + fmtG(b) + " (08:00–16:00 vardiyası) – " + fmtG(e) + " (08:00–16:00 vardiyası) · " + gun + " gün · çalışma günü: " + cg.length + " · kalan çalışma günü (seçili günden itibaren): " + kg.length, hazir, satir, tatSatir, yeniDonguBilgi);
+      kipBar.append("  → " + fmtG(b) + " 08:00 – " + fmtG(gunKaydir(e, 1)) + " 08:00 · " + gun + " gün · çalışma günü: " + cg.length + " · kalan çalışma günü (seçili günden itibaren): " + kg.length + (rotaMi(b, e) ? " · düzen: 6 gün 08–16, 2 tatil, 6 gün 16–24, 2 tatil, 6 gün 00–08, 2 tatil" : ""), hazir, satir, tatSatir, yeniDonguBilgi);
     } else if (atKip !== "tum") kipBar.append("  → " + new Date(secili + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" }) + (atKip === "vardiya" ? " · " + (VNO_AD[gv] || "?") : ""));
     gd.append(kipBar);
     const tarihTR = t => new Date(t + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "short" });
