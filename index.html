@@ -6995,6 +6995,7 @@ window.kisiRekorGoster = async function (uid, ad) {
 </script>
 <style>
 #prfKutu{margin:14px 0;padding:12px}
+#prfKutu .prf-sayac{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--blue)}
 #prfKutu .prf-mola{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 </style>
 <script>
@@ -7030,7 +7031,11 @@ function prfHesapla(list, vBas, mola, simdi) {
   const m1 = el("input"), m2 = el("input"); m1.type = m2.type = "time";
   m1.setAttribute("aria-label", "Mola başlangıcı"); m2.setAttribute("aria-label", "Mola bitişi");
   molaSatir.append(el("span", "", "Mola:"), m1, el("span", "", "–"), m2);
-  kutu.append(bas, onceBtn, molaSatir, ozet, ic);
+  // "Molaya çıktım": 35 dk geri sayım; mola saatleri otomatik doldurulur
+  const cikBtn = el("button", "sm", "☕ Molaya çıktım (35 dk)"), iptalBtn = el("button", "alt sm", "Molayı iptal et"), sayac = el("span", "prf-sayac");
+  cikBtn.type = iptalBtn.type = "button"; sayac.setAttribute("role", "timer");
+  const sayacSatir = el("div", "prf-mola"); sayacSatir.append(cikBtn, sayac, iptalBtn);
+  kutu.append(bas, onceBtn, sayacSatir, molaSatir, ozet, ic);
   let list = [], anahtar = "", istek = 0, zaman = 0, hata = false;
   const saat = t => new Date(t).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
   const sayi = (n, k) => n.toLocaleString("tr-TR", { maximumFractionDigits: k });
@@ -7038,7 +7043,7 @@ function prfHesapla(list, vBas, mola, simdi) {
 
   function ciz() {
     const vBas = prfBas(), vno = vnoBul(vBas);
-    const ms = v => { const [h, d] = v.split(":").map(Number); return vBas + ((h - vno * 8) * 60 + d) * 60000; };
+    const ms = v => { let [h, d] = v.split(":").map(Number); if (vno === 2 && h < 8) h += 24; return vBas + ((h - vno * 8) * 60 + d) * 60000; };
     const mola = m1.value && m2.value && ms(m2.value) > ms(m1.value) ? [ms(m1.value), ms(m2.value)] : null;
     const p = prfHesapla(list, vBas, mola, simdiMs());
     ic.textContent = "";
@@ -7080,6 +7085,27 @@ function prfHesapla(list, vBas, mola, simdi) {
     } catch (e) { if (no !== istek) return; hata = !list.length; }
     ciz();
   }
+  const sayacAnahtar = () => "prfMolaSayac:" + myId() + "|" + prfBas();
+  function sayacCiz() {
+    const k = lsGet(sayacAnahtar(), null), simdi = simdiMs(), vBas = prfBas();
+    const icinde = !onceki && simdi >= vBas && simdi < vBas + 8 * 3600000;
+    cikBtn.classList.toggle("hide", !!k || !icinde);
+    iptalBtn.classList.toggle("hide", !k || onceki);
+    if (!k) { sayac.textContent = ""; return; }
+    const sn = Math.max(0, Math.ceil((k.bit - simdi) / 1000));
+    sayac.textContent = sn ? "Mola: " + String(Math.floor(sn / 60)).padStart(2, "0") + ":" + String(sn % 60).padStart(2, "0") + " kaldı" : "Mola bitti";
+  }
+  cikBtn.onclick = () => {
+    const simdi = simdiMs(), bit = simdi + MOLA_DK * 60000;
+    lsSet(sayacAnahtar(), { bit, eski: [m1.value, m2.value] });
+    m1.value = saat(simdi); m2.value = saat(bit); m1.onchange(); sayacCiz();
+  };
+  iptalBtn.onclick = () => {
+    const k = lsGet(sayacAnahtar(), null);
+    if (k) { m1.value = k.eski[0]; m2.value = k.eski[1]; m1.onchange(); }
+    lsSet(sayacAnahtar(), null); sayacCiz();
+  };
+  setInterval(sayacCiz, 1000);
   const planla = () => { clearTimeout(zaman); zaman = setTimeout(yukle, 1500); };
   m1.onchange = m2.onchange = () => { lsSet(molaAnahtar(), [m1.value, m2.value]); ciz(); };
   onceBtn.onclick = () => { onceki = !onceki; yukle(); };
