@@ -2597,8 +2597,9 @@ const NEON_RENK = { zemin: "#04050d", baslik: "#ff2bd6", sayi: "#21e6ff", toplam
 // Renkler hesapta (user_metadata.neon_renk) saklanır; cihazdaki kopya çevrimdışı ve anında kullanım içindir
 const neonAnahtar = () => "neonResimV1:" + myId();
 const neonBekle = () => "neonResimBekle:" + myId();   // hesaba henüz gitmemiş değişiklik
-function neonRenk() {
-  const a = lsGet(neonAnahtar(), null) || lsGet("neonResimV1", null) || {}, r = {};
+function neonResimRenk() {
+  let a = lsGet(neonAnahtar(), null) || lsGet("neonResimV1", null) || {}; const r = {};
+  if (Object.keys(NEON_RENK).every(k => a[k] === "#000000")) a = {};   // hatalı sürümün kaydettiği "hepsi siyah" yok sayılır
   Object.keys(NEON_RENK).forEach(k => r[k] = /^#[0-9a-f]{6}$/i.test(a[k]) ? a[k] : NEON_RENK[k]);
   return r;
 }
@@ -2615,10 +2616,10 @@ async function neonEsitle() {   // hesapla aynıysa true döner
       if (!lsGet(neonAnahtar(), null) && !lsGet("neonResimV1", null)) return true;   // hiç renk seçilmemiş
       lsSet(neonBekle(), true);   // bu cihazda önceden seçilen renkleri hesaba yükle
     }
-    const giden = neonRenk();
+    const giden = neonResimRenk();
     const { error } = await sb.auth.updateUser({ data: { neon_renk: giden } });
     if (error) throw error;
-    if (me && me.id === uid && JSON.stringify(giden) === JSON.stringify(neonRenk())) lsSet(neonBekle(), false);
+    if (me && me.id === uid && JSON.stringify(giden) === JSON.stringify(neonResimRenk())) lsSet(neonBekle(), false);
     return true;
   } catch (e) { return false; }
 }
@@ -2629,7 +2630,7 @@ window.addEventListener("online", () => setTimeout(neonEsitle, 3000));
 async function neonRenkAc(tbl, baslik) {
   await neonEsitle();
   document.querySelectorAll(".neon-renk-ov").forEach(x => x.remove());
-  const renk = neonRenk(), ov = el("div", "neon-renk-ov");
+  const renk = neonResimRenk(), ov = el("div", "neon-renk-ov");
   ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
   const kart = el("div", "");
   kart.style.cssText = "background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:360px;width:100%;max-height:90vh;overflow:auto";
@@ -2664,7 +2665,7 @@ async function neonRenkAc(tbl, baslik) {
 // Tabloyu (çerçeveyi) tam kırpılmış, yüksek çözünürlüklü PNG olarak kaydet.
 // Telefonda paylaşım menüsü (WhatsApp vb.) açılır, olmazsa indirir. Renkler ekrandaki görünümle aynıdır.
 function tabloResim(tbl, baslik, dosya, bicim, renkler) {
-  const nr = renkler || neonRenk();
+  const nr = renkler || neonResimRenk();
   const gif = bicim === "gif", onizle = bicim === "neon-onizle", neon = bicim === "neon" || onizle;   // başarılı kaydedilirse/paylaşılırsa true döner (Promise)
   if (!tbl) { msg("Kaydedilecek tablo yok."); return Promise.resolve(false); }
   const r0 = tbl.getBoundingClientRect(), m = neon ? 18 : gif ? 4 : 6, sc = gif ? 3 : 4;           // m: ince kenar payı, sc: çözünürlük çarpanı
