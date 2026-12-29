@@ -7036,11 +7036,12 @@ function prfHesapla(list, vBas, mola, simdi) {
   const cikBtn = el("button", "sm", "☕ Molaya çıktım (35 dk)"), iptalBtn = el("button", "alt sm", "Molayı iptal et"), sayac = el("span", "prf-sayac");
   cikBtn.type = iptalBtn.type = "button"; sayac.setAttribute("role", "timer");
   const sayacSatir = el("div", "prf-mola"); sayacSatir.append(cikBtn, sayac, iptalBtn);
-  kutu.append(bas, onceBtn, sayacSatir, molaSatir, ozet, ic);
+  const uyari = el("p"); uyari.setAttribute("role", "status");
+  kutu.append(bas, onceBtn, sayacSatir, molaSatir, uyari, ozet, ic);
   let list = [], anahtar = "", istek = 0, zaman = 0, hata = false;
   const saat = t => new Date(t).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
   const sayi = (n, k) => n.toLocaleString("tr-TR", { maximumFractionDigits: k });
-  const molaAnahtar = () => "prfMola:" + vnoBul(prfBas());
+  const molaAnahtar = () => "prfMola:" + myId() + "|" + prfBas();   // her günün molası ayrı saklanır
 
   function ciz() {
     const vBas = prfBas(), vno = vnoBul(vBas);
@@ -7049,7 +7050,7 @@ function prfHesapla(list, vBas, mola, simdi) {
     const p = prfHesapla(list, vBas, mola, simdiMs());
     ic.textContent = "";
     if (hata) { ozet.textContent = "Performans yüklenemedi. İnternet bağlantınızı kontrol edin."; return; }
-    let molaGoster = mola && lsGet(sayacAnahtar(), null);   // yalnızca "Molaya çıktım"a basıldıysa
+    let molaGoster = !!mola;
     if (!p.satirlar.length) { ozet.textContent = "Sayı ekledikçe performansınız burada görünecek."; if (!molaGoster) return; }
     else ozet.textContent = "Toplam " + sayi(p.toplam, 2) + " · dakikada ortalama " + sayi(p.ort, 2) +
       (p.bitti ? " · vardiya bitti" : p.tahmin != null ? " · vardiya sonu tahmini " + sayi(p.tahmin, 0) : "");
@@ -7069,6 +7070,50 @@ function prfHesapla(list, vBas, mola, simdi) {
     t.append(h, g); ic.append(t);
   }
 
+  // ---------- Molayı cihazlar arasında eşitle (vardiya_mola tablosu) ----------
+  let degisim = 0, kuyruk = Promise.resolve();
+  const bekleAnahtar = (uid, vBas) => "prfMolaBekle:" + uid + "|" + vBas;   // sunucuya henüz gitmemiş değişiklik
+  function kaydet(uid = myId(), vBas = prfBas()) {
+    if (!uid) return kuyruk;
+    degisim++;
+    lsSet(bekleAnahtar(uid, vBas), Date.now() + ":" + degisim);
+    return gonder(uid, vBas);
+  }
+  function gonder(uid, vBas) {
+    kuyruk = kuyruk.then(async () => {
+      const isaret = lsGet(bekleAnahtar(uid, vBas), null);
+      if (!isaret || !sb || myId() !== uid) return;
+      const veri = { mola: lsGet("prfMola:" + uid + "|" + vBas, null), sayac: lsGet("prfMolaSayac:" + uid + "|" + vBas, null) };
+      try {
+        const { error } = await sb.from("vardiya_mola").upsert([{ user_id: uid, vbas: new Date(vBas).toISOString(), veri }], { onConflict: "user_id,vbas" });
+        if (error) throw error;
+        if (lsGet(bekleAnahtar(uid, vBas), null) === isaret) lsSet(bekleAnahtar(uid, vBas), null);
+        uyari.textContent = "";
+      } catch (e) { uyari.textContent = "Mola yalnızca bu cihaza kaydedildi; diğer cihazlara gönderilemedi. Tekrar denenecek."; }
+    });
+    return kuyruk;
+  }
+  async function esitle(uid, vBas) {
+    if (lsGet(bekleAnahtar(uid, vBas), null)) return gonder(uid, vBas);
+    const once = degisim;
+    try {
+      const { data, error } = await sb.from("vardiya_mola").select("veri").eq("user_id", uid).eq("vbas", new Date(vBas).toISOString()).maybeSingle();
+      if (error) throw error;
+      if (once !== degisim || uid !== myId() || vBas !== prfBas()) return;
+      if (!data) {   // sunucuda yok: bu cihazdaki eski kaydı yükle
+        if (lsGet(molaAnahtar(), null) || lsGet(sayacAnahtar(), null)) await kaydet(uid, vBas);
+        return;
+      }
+      const v = data.veri || {};
+      lsSet(sayacAnahtar(), v.sayac || null);
+      if (v.mola) {
+        lsSet(molaAnahtar(), v.mola);
+        if (document.activeElement !== m1 && document.activeElement !== m2) { m1.value = v.mola[0]; m2.value = v.mola[1]; }
+      }
+      sayacCiz(); ciz();
+    } catch (e) {}   // bağlantı yoksa cihazdaki kayıt kullanılır
+  }
+
   async function yukle() {
     const uid = myId(), vBas = prfBas(), no = ++istek;
       onceBtn.textContent = onceki ? "Seçili vardiyaya dön" : "Önceki vardiyayı göster";
@@ -7078,9 +7123,12 @@ function prfHesapla(list, vBas, mola, simdi) {
       const k = uid + "|" + vBas;
     if (k !== anahtar) {
       anahtar = k; list = []; hata = false;
-      const m = lsGet(molaAnahtar(), vnoBul(vBas) === 1 ? ["12:20", "13:00"] : ["", ""]);
-      m1.value = m[0]; m2.value = m[1]; ciz();
+      const basildi = lsGet(sayacAnahtar(), null);   // o vardiyada "Molaya çıktım"a basıldıysa
+      const m = lsGet(molaAnahtar(), basildi ? [saat(basildi.bit - MOLA_DK * 60000), saat(basildi.bit)] : vnoBul(vBas) === 1 ? ["12:20", "13:00"] : ["", ""]);
+      m1.value = m[0]; m2.value = m[1]; uyari.textContent = ""; ciz();
     }
+    await esitle(uid, vBas);
+    if (no !== istek) return;
     try {
       const { data, error } = await sb.from("sayi_log").select("zaman,sutun,eski,yeni")
         .eq("user_id", uid).eq("tarih", tarih).order("zaman").limit(1000);
@@ -7111,15 +7159,16 @@ function prfHesapla(list, vBas, mola, simdi) {
   iptalBtn.onclick = () => {
     const k = lsGet(sayacAnahtar(), null);
     if (k) { m1.value = k.eski[0]; m2.value = k.eski[1]; m1.onchange(); }
-    lsSet(sayacAnahtar(), null); sayacCiz(); ciz();
+    lsSet(sayacAnahtar(), null); sayacCiz(); ciz(); kaydet();
   };
   setInterval(sayacCiz, 1000);
   const planla = () => { clearTimeout(zaman); zaman = setTimeout(yukle, 1500); };
-  m1.onchange = m2.onchange = () => { lsSet(molaAnahtar(), [m1.value, m2.value]); ciz(); };
+  m1.onchange = m2.onchange = () => { lsSet(molaAnahtar(), [m1.value, m2.value]); ciz(); kaydet(); };
   onceBtn.onclick = () => { onceki = !onceki; yukle(); };
     const izle = new MutationObserver(planla);
     [$("mineTbl"), $("vnoSekme")].forEach(x => izle.observe(x, { childList: true, subtree: true, characterData: true }));
   setInterval(yukle, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) planla(); });   // telefona/bilgisayara dönünce yenile
   planla();
 })();
 </script>
