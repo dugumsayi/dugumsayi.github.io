@@ -2593,13 +2593,13 @@ function gifRenkAc() {
 }
 
 // Neon resmin renkleri (kullanıcı seçer, cihazda saklanır)
-const NEON_RENK = { zemin: "#04050d", baslik: "#ff2bd6", sayi: "#21e6ff", toplam: "#39ff88", eksik: "#ff4d6d" };
+const NEON_RENK = { zemin: "#04050d", isim: "#ffe600", baslik: "#ff2bd6", sayi: "#21e6ff", toplam: "#39ff88", eksik: "#ff4d6d" };
 // Renkler hesapta (user_metadata.neon_renk) saklanır; cihazdaki kopya çevrimdışı ve anında kullanım içindir
 const neonAnahtar = () => "neonResimV1:" + myId();
 const neonBekle = () => "neonResimBekle:" + myId();   // hesaba henüz gitmemiş değişiklik
 function neonResimRenk() {
   let a = lsGet(neonAnahtar(), null) || lsGet("neonResimV1", null) || {}; const r = {};
-  if (Object.keys(NEON_RENK).every(k => a[k] === "#000000")) a = {};   // hatalı sürümün kaydettiği "hepsi siyah" yok sayılır
+  if (Object.keys(NEON_RENK).every(k => a[k] === undefined || a[k] === "#000000")) a = {};   // hatalı sürümün kaydettiği "hepsi siyah" yok sayılır
   Object.keys(NEON_RENK).forEach(k => r[k] = /^#[0-9a-f]{6}$/i.test(a[k]) ? a[k] : NEON_RENK[k]);
   return r;
 }
@@ -2644,7 +2644,7 @@ async function neonRenkAc(tbl, baslik) {
     cv.style.cssText = "display:block;width:100%;height:auto;border-radius:6px"; cv.setAttribute("aria-label", "Neon resim ön izlemesi");
     onizleme.textContent = ""; onizleme.append(cv);
   };
-  [["zemin", "Arka plan"], ["baslik", "Başlıklar"], ["sayi", "Sayılar"], ["toplam", "Toplam satırı ve tamam"], ["eksik", "Eksik (okunmayan)"]].forEach(([k, ad]) => {
+  [["zemin", "Arka plan"], ["isim", "İsim soyisim"], ["baslik", "Sütun başlıkları"], ["sayi", "Sayılar"], ["toplam", "Toplam satırı ve tamam"], ["eksik", "Eksik (okunmayan)"]].forEach(([k, ad]) => {
     const sat = el("label", ""); sat.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px";
     const inp = el("input", ""); inp.type = "color"; inp.value = renk[k]; inp.style.cssText = "width:64px;height:38px;padding:2px;background:transparent";
     kutular[k] = inp; inp.oninput = onizle; sat.append(el("span", "", ad), inp); liste.append(sat);
@@ -2689,7 +2689,7 @@ function tabloResim(tbl, baslik, dosya, bicim, renkler) {
     const th0 = tbl.querySelector("th"), ts = th0 ? getComputedStyle(th0) : null;
     const t = (secili || "").split("-"), tarih = t.length === 3 ? t[2] + "." + t[1] + "." + t[0] : "";
     c.font = "800 17px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
-    if (neon) { neonKutu(ox, m, tw, bh, nr.baslik); neonYazi(baslik + (tarih ? " · " + tarih : ""), ox + tw / 2, m + bh / 2, nr.baslik, tw - 12); }
+    if (neon) { neonKutu(ox, m, tw, bh, nr.isim); neonYazi(baslik + (tarih ? " · " + tarih : ""), ox + tw / 2, m + bh / 2, nr.isim, tw - 12); }
     else {
     c.fillStyle = accent || (ts ? ts.backgroundColor : "#263650"); c.fillRect(ox, m, tw, bh);
     c.strokeStyle = accent || (ts ? ts.borderTopColor : "#3b4a60"); c.lineWidth = 1.5; c.strokeRect(ox, m, tw, bh);
