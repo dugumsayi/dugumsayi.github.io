@@ -5211,21 +5211,20 @@ async function oncekiHaftaYukle(gunler) {
 
 // ---- Ortalamayı 552 ve üstü yapmak için gereken günlük sayı ----
 const ORT_HEDEF = 552;
-// gunTop: { "YYYY-AA-GG": o günün toplamı }. Dönem bugünü içermiyorsa null döner.
-function ortGereken(gunTop, bas, bit) {
+// Yalnızca giriş yapan kullanıcının sayı girdiği günler sayılır (bugün dahil). Dönem bugünü içermiyorsa null döner.
+function ortGereken(gun, bas, bit) {
   if (bugun < bas || bugun > bit) return null;
-  const once = Object.keys(gunTop).filter(g => g >= bas && g < bugun);
-  const top = once.reduce((a, g) => a + gunTop[g], 0);
-  const kalan = Math.round((new Date(bit + "T12:00:00") - new Date(bugun + "T12:00:00")) / 864e5) + 1;
-  const gerek = Math.max(0, Math.ceil(yuv((ORT_HEDEF * (once.length + kalan) - top) / kalan)));
-  const atilan = yuv(gunTop[bugun] || 0);
-  return { gerek, kalan, atilan, eksik: Math.max(0, yuv(gerek - atilan)) };
+  const once = Object.keys(gun).filter(g => g >= bas && g < bugun);
+  const top = once.reduce((a, g) => a + gun[g], 0);
+  const gerek = Math.max(0, Math.ceil(yuv(ORT_HEDEF * (once.length + 1) - top)));
+  const atilan = yuv(gun[bugun] || 0);
+  return { gerek, gunSay: once.length + 1, atilan, eksik: Math.max(0, yuv(gerek - atilan)) };
 }
-function ortGerekenYaz(stat, ad, gunTop, bas, bit) {
-  const r = ortGereken(gunTop, bas, bit);
+function ortGerekenYaz(stat, ad, kisi, bas, bit) {
+  const u = kisi.get(myId()), r = u && ortGereken(u.g, bas, bit);
   if (!r) return;
-  stat(ad + " " + ORT_HEDEF + " için günlük", fmt(r.gerek),
-    (r.kalan > 1 ? "kalan " + r.kalan + " günün her birinde · " : "") + "bugün " + fmt(r.atilan) + " atıldı, " + (r.eksik ? fmt(r.eksik) + " daha lazım" : "tamam"));
+  stat(ad + " " + ORT_HEDEF + " için bugün", fmt(r.gerek),
+    "çalıştığın " + r.gunSay + " güne göre · " + fmt(r.atilan) + " attın, " + (r.eksik ? fmt(r.eksik) + " daha lazım" : "tamam"));
 }
 
 const HC_RENK = ["#3f6ef0", "#7c5cf0", "#e0a030", "#14a898", "#e0484f", "#d9468f", "#7fb539", "#5b6ee1"];
@@ -5251,9 +5250,8 @@ function haftaCiz(gunler, kisi) {
   const stat = (k, v, sub, cls) => { const c = el("div", "stat" + (cls ? " " + cls : "")); c.append(el("div", "k", k), el("div", "v", v), el("div", "s", sub || "")); hs.append(c); };
   stat("Günlük ortalama", fmt(ort), aktifSay ? "7 güne bölünürse: " + fmt(yuv(toplam / 7)) : "", "g");
   stat("Haftalık toplam", fmt(toplam), "");
-  const hGun = {}; gunler.forEach((g, i) => { if (dolu[i]) hGun[g] = gunTop[i]; });
-  ortGerekenYaz(stat, "Günlük", hGun, bugun, bugun);
-  ortGerekenYaz(stat, "Haftalık", hGun, gunler[0], gunler[6]);
+  ortGerekenYaz(stat, "Günlük", kisi, bugun, bugun);
+  ortGerekenYaz(stat, "Haftalık", kisi, gunler[0], gunler[6]);
 
   const box = $("hGrafik"); box.textContent = "";
   if (!aktifSay) { box.append(el("p", "mut", "Bu haftada henüz sayı girilmemiş.")); return; }
@@ -5410,7 +5408,7 @@ async function ayYukle() {
   stat("Günlük ortalama", fmt(ort), "sayı girilen günlere göre", "g");
   stat("Aylık toplam", fmt(toplam), "");
   stat("Çalışılan gün", String(say), "");
-  ortGerekenYaz(stat, "Aylık", gunTop, bas, bit);
+  ortGerekenYaz(stat, "Aylık", kisi, bas, bit);
   const box = $("aTablo"); box.textContent = "";
   if (!say) { box.append(el("p", "mut", "Bu ayda henüz sayı girilmemiş.")); return; }
   const tbl = el("table", "at hc-tbl"), head = el("thead"), hr = el("tr"), body = el("tbody");
@@ -5475,8 +5473,7 @@ function yilCiz(yil, kisi) {
   stat("Aylık ortalama", fmt(ayOrt), doluAy ? "sayı girilen " + doluAy + " ayın ortalaması" : "");
   stat("Yıllık toplam", fmt(toplam), "");
   stat("Çalışılan gün", String(gunSay), "");
-  const yGun = {}; kisi.forEach(u => Object.keys(u.g).forEach(g => { yGun[g] = (yGun[g] || 0) + u.g[g]; }));
-  ortGerekenYaz(stat, "Yıllık", yGun, yil + "-01-01", yil + "-12-31");
+  ortGerekenYaz(stat, "Yıllık", kisi, yil + "-01-01", yil + "-12-31");
 
   const box = $("yGrafik"); box.textContent = "";
   if (!gunSay) { box.append(el("p", "mut", yil + " yılında henüz sayı girilmemiş.")); return; }
