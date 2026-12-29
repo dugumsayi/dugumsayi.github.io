@@ -2603,28 +2603,40 @@ function neonResimRenk() {
   Object.keys(NEON_RENK).forEach(k => r[k] = /^#[0-9a-f]{6}$/i.test(a[k]) ? a[k] : NEON_RENK[k]);
   return r;
 }
-async function neonEsitle() {   // hesapla aynıysa true döner
+async function hesapEsitle(anahtar, bekle, alan, oku, eski) {   // hesapla aynıysa true döner
   if (!me || !sb || !navigator.onLine) return false;
   const uid = me.id;
   try {
-    if (!lsGet(neonBekle(), false)) {
+    if (!lsGet(bekle, false)) {
       const { data, error } = await sb.auth.getUser();
       if (error) throw error;
-      if (!me || me.id !== uid || lsGet(neonBekle(), false)) return false;
-      const uzak = data.user.user_metadata && data.user.user_metadata.neon_renk;
-      if (uzak) { lsSet(neonAnahtar(), uzak); return true; }
-      if (!lsGet(neonAnahtar(), null) && !lsGet("neonResimV1", null)) return true;   // hiç renk seçilmemiş
-      lsSet(neonBekle(), true);   // bu cihazda önceden seçilen renkleri hesaba yükle
+      if (!me || me.id !== uid || lsGet(bekle, false)) return false;
+      const uzak = data.user.user_metadata && data.user.user_metadata[alan];
+      if (uzak) { lsSet(anahtar, uzak); return true; }
+      if (!lsGet(anahtar, null) && !(eski && lsGet(eski, null))) return true;   // hiç ayar seçilmemiş
+      lsSet(bekle, true);   // bu cihazda önceden seçilenleri hesaba yükle
     }
-    const giden = neonResimRenk();
-    const { error } = await sb.auth.updateUser({ data: { neon_renk: giden } });
+    const giden = oku();
+    const { error } = await sb.auth.updateUser({ data: { [alan]: giden } });
     if (error) throw error;
-    if (me && me.id === uid && JSON.stringify(giden) === JSON.stringify(neonResimRenk())) lsSet(neonBekle(), false);
+    if (me && me.id === uid && JSON.stringify(giden) === JSON.stringify(oku())) lsSet(bekle, false);
     return true;
   } catch (e) { return false; }
 }
+const neonEsitle = () => me ? hesapEsitle(neonAnahtar(), neonBekle(), "neon_renk", neonResimRenk, "neonResimV1") : Promise.resolve(false);
+// 3D yazının renkleri ve boyutu
+const UC_AYAR = { yazi: "#1479e8", derinlik: "#e8262d", kontur: "#111111", zemin: "#ffffff", boyut: 100 };
+const ucAnahtar = () => "ucYaziV1:" + myId();
+const ucBekle = () => "ucYaziBekle:" + myId();
+function ucAyar() {
+  const a = lsGet(ucAnahtar(), null) || {}, r = {};
+  ["yazi", "derinlik", "kontur", "zemin"].forEach(k => r[k] = /^#[0-9a-f]{6}$/i.test(a[k]) ? a[k] : UC_AYAR[k]);
+  r.boyut = Math.min(200, Math.max(60, Number(a.boyut) || UC_AYAR.boyut));
+  return r;
+}
+const ucEsitle = () => me ? hesapEsitle(ucAnahtar(), ucBekle(), "uc_ayar", ucAyar) : Promise.resolve(false);
 setTimeout(neonEsitle, 4000);
-setInterval(() => { if (!document.hidden) neonEsitle(); }, 60000);
+setInterval(() => { if (!document.hidden) { neonEsitle(); ucEsitle(); } }, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) neonEsitle(); });
 window.addEventListener("online", () => setTimeout(neonEsitle, 3000));
 async function neonRenkAc(tbl, baslik) {
@@ -2663,36 +2675,60 @@ async function neonRenkAc(tbl, baslik) {
 }
 
 // 3D yazı: önce ön izleme, "Gönder" ile paylaşır
-function ucBoyutAc(tbl, baslik) {
-  const ov = el("div", "");
+async function ucBoyutAc(tbl, baslik) {
+  await ucEsitle();
+  const ay = ucAyar(), ov = el("div", "");
   ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
   const kart = el("div", "");
   kart.style.cssText = "background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px;max-width:420px;width:100%;max-height:90vh;overflow:auto";
-  const cv = tabloResim(tbl, baslik, "", "3d-onizle"); cv.style.cssText = "display:block;width:100%;height:auto;border-radius:6px;margin-bottom:10px";
-  const alt = el("div", ""); alt.style.cssText = "display:flex;gap:8px";
-  const gonderBtn = el("button", "", "Gönder"), kapat = el("button", "alt", "Kapat"); gonderBtn.type = kapat.type = "button";
+  const onizleme = el("div", ""), liste = el("div", ""); liste.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:10px 0";
+  const kutular = {};
+  const secim = () => { const r = {}; Object.keys(kutular).forEach(k => r[k] = kutular[k].value); r.boyut = Number(r.boyut); return r; };
+  const boyutYazi = el("span", "");
+  const onizle = () => {
+    boyutYazi.textContent = "Yazı boyutu: %" + kutular.boyut.value;
+    const cv = tabloResim(tbl, baslik, "", "3d-onizle", secim()); cv.style.cssText = "display:block;width:100%;height:auto;border-radius:6px";
+    onizleme.textContent = ""; onizleme.append(cv);
+  };
+  [["yazi", "Yazı rengi"], ["derinlik", "3D gölge rengi"], ["kontur", "Kenar çizgisi"], ["zemin", "Arka plan"]].forEach(([k, ad]) => {
+    const sat = el("label", ""); sat.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px";
+    const inp = el("input", ""); inp.type = "color"; inp.value = ay[k]; inp.style.cssText = "width:64px;height:34px;padding:2px;background:transparent";
+    inp.oninput = onizle; kutular[k] = inp; sat.append(el("span", "", ad), inp); liste.append(sat);
+  });
+  const boyutSat = el("label", ""), sur = el("input", ""); boyutSat.style.cssText = "display:flex;flex-direction:column;gap:4px";
+  sur.type = "range"; sur.min = "60"; sur.max = "200"; sur.step = "5"; sur.value = String(ay.boyut); sur.oninput = onizle;
+  kutular.boyut = sur; boyutSat.append(boyutYazi, sur); liste.append(boyutSat);
+  const sakla = () => { lsSet(ucAnahtar(), secim()); lsSet(ucBekle(), true); return ucEsitle(); };
+  const alt = el("div", ""); alt.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+  const gonderBtn = el("button", "", "Gönder"), kaydet = el("button", "alt", "Kaydet"), vars = el("button", "alt", "Varsayılan"), kapat = el("button", "alt", "Kapat");
+  gonderBtn.type = kaydet.type = vars.type = kapat.type = "button";
+  kaydet.onclick = () => sakla().then(ok => msg(ok ? "3D ayarları hesabınıza kaydedildi." : "3D ayarları bu cihaza kaydedildi."));
+  vars.onclick = () => { Object.keys(kutular).forEach(k => kutular[k].value = String(UC_AYAR[k])); onizle(); };
   gonderBtn.onclick = async () => {
     const dondurulacak = !!me && duzenlenir() && gorAyar.tabloDondur !== false;
     if (dondurulacak) {
       if (!navigator.onLine) { alert("İnternet yokken tablo gönderilip dondurulamaz. Bağlantı gelince tekrar deneyin."); return; }
       if (!confirm("Tablo resim olarak gönderilecek ve ardından bu vardiyanın tablosu dondurulacak; hiçbir değişiklik yapılamayacak. Devam edilsin mi?")) return;
     }
+    sakla();   // gönderilen ayarlar hatırlanır
     const ok = await tabloResim(tbl, baslik, "makine-tablosu-" + baslik, "3d");
     if (ok) { ov.remove(); if (dondurulacak) await tabloyuDondur(); }
   };
   kapat.onclick = () => ov.remove(); ov.onclick = e => { if (e.target === ov) ov.remove(); };
-  alt.append(gonderBtn, kapat); kart.append(cv, alt); ov.append(kart); document.body.append(ov);
+  alt.append(gonderBtn, kaydet, vars, kapat); kart.append(onizleme, liste, alt); ov.append(kart); document.body.append(ov); onizle();
 }
 
 // Tabloyu (çerçeveyi) tam kırpılmış, yüksek çözünürlüklü PNG olarak kaydet.
 // Telefonda paylaşım menüsü (WhatsApp vb.) açılır, olmazsa indirir. Renkler ekrandaki görünümle aynıdır.
 function tabloResim(tbl, baslik, dosya, bicim, renkler) {
   const nr = renkler || neonResimRenk();
+  const ua = (bicim === "3d" || bicim === "3d-onizle") && (renkler || ucAyar());
   const gif = bicim === "gif", onizle = bicim === "neon-onizle", neon = bicim === "neon" || onizle, uc = bicim === "3d" || bicim === "3d-onizle";   // başarılı kaydedilirse/paylaşılırsa true döner (Promise)
   if (!tbl) { msg("Kaydedilecek tablo yok."); return Promise.resolve(false); }
   const r0 = tbl.getBoundingClientRect(), m = neon || uc ? 18 : gif ? 4 : 6, sc = gif ? 3 : 4;           // m: ince kenar payı, sc: çözünürlük çarpanı
-  const bh = baslik ? 38 : 0;                                       // üstte kullanıcı adı şeridi (resimde ad görünsün)
-  let H = Math.ceil(r0.height + m * 2 + bh), tw = r0.width;
+  const k3 = ua ? ua.boyut / 100 : 1, ky = Math.max(1, k3);    // 3D: büyük yazıda satırlar da yükselir
+  const bh = baslik ? Math.round(38 * ky) : 0;                                       // üstte kullanıcı adı şeridi (resimde ad görünsün)
+  let H = Math.ceil(r0.height * ky + m * 2 + bh), tw = r0.width;
   if (gif) tw = Math.max(r0.width, Math.ceil(H * 0.8) - m * 2);       // GIF: sütunlar yatayda genişler, yanlarda boş alan kalmaz
   let W = Math.ceil(tw + m * 2);
   if (gif) { W += W % 2; H += H % 2; }                               // çift ölçü (WhatsApp videoya çevirirken)
@@ -2708,7 +2744,7 @@ function tabloResim(tbl, baslik, dosya, bicim, renkler) {
   // 3D çizgi roman yazısı: siyah kontur, kırmızı derinlik, çizgili mavi yüz, hafif eğik harfler
   const yazi3d = (yazi, cx, cy, boy, en) => {
     const desen = document.createElement("canvas"); desen.width = desen.height = 8;
-    const d = desen.getContext("2d"); d.fillStyle = "#1479e8"; d.fillRect(0, 0, 8, 8); d.strokeStyle = "#3d9bff"; d.lineWidth = 2.5; d.beginPath(); d.moveTo(0, 8); d.lineTo(8, 0); d.stroke();
+    const d = desen.getContext("2d"); d.fillStyle = ua.yazi; d.fillRect(0, 0, 8, 8); d.strokeStyle = "rgba(255,255,255,.22)"; d.lineWidth = 2.5; d.beginPath(); d.moveTo(0, 8); d.lineTo(8, 0); d.stroke();
     const yuz = c.createPattern(desen, "repeat");
     c.save(); c.font = "900 " + boy + "px 'Arial Black','Segoe UI Black',Impact,Roboto,sans-serif"; c.lineJoin = "round";
     const harfler = Array.from(yazi), ara = boy * .18, gen = harfler.map(h => c.measureText(h).width + ara), top = gen.reduce((a, b) => a + b, 0);
@@ -2717,21 +2753,21 @@ function tabloResim(tbl, baslik, dosya, bicim, renkler) {
     let x = -top / 2;
     harfler.forEach((h, i) => {
       c.save(); c.translate(x + gen[i] / 2, 0); c.rotate((i % 2 ? 1 : -1) * .06); x += gen[i];
-      c.strokeStyle = "#111"; c.lineWidth = boy * .13;
+      c.strokeStyle = ua.kontur; c.lineWidth = boy * .13;
       for (let k = derin; k >= 0; k--) c.strokeText(h, -k * .7, k * .7);
-      c.fillStyle = "#e8262d"; for (let k = derin; k > 0; k--) c.fillText(h, -k * .7, k * .7);
+      c.fillStyle = ua.derinlik; for (let k = derin; k > 0; k--) c.fillText(h, -k * .7, k * .7);
       c.lineWidth = boy * .08; c.strokeText(h, 0, 0); c.fillStyle = yuz; c.fillText(h, 0, 0);
       c.restore();
     });
     c.restore();
   };
-  c.fillStyle = uc ? "#ffffff" : neon ? nr.zemin : getComputedStyle(document.body).backgroundColor; c.fillRect(0, 0, W, H);
+  c.fillStyle = uc ? ua.zemin : neon ? nr.zemin : getComputedStyle(document.body).backgroundColor; c.fillRect(0, 0, W, H);
   c.textAlign = "center"; c.textBaseline = "middle";
   if (baslik) {
     const th0 = tbl.querySelector("th"), ts = th0 ? getComputedStyle(th0) : null;
     const t = (secili || "").split("-"), tarih = t.length === 3 ? t[2] + "." + t[1] + "." + t[0] : "";
     c.font = "800 17px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
-    if (uc) yazi3d(baslik + (tarih ? " · " + tarih : ""), ox + tw / 2, m + bh / 2 - 3, 21, tw - 8);
+    if (uc) yazi3d(baslik + (tarih ? " · " + tarih : ""), ox + tw / 2, m + bh / 2 - 3, Math.round(21 * k3), tw - 8);
     else if (neon) { neonKutu(ox, m, tw, bh, nr.isim); neonYazi(baslik + (tarih ? " · " + tarih : ""), ox + tw / 2, m + bh / 2, nr.isim, tw - 12); }
     else {
     c.fillStyle = accent || (ts ? ts.backgroundColor : "#263650"); c.fillRect(ox, m, tw, bh);
@@ -2743,10 +2779,10 @@ function tabloResim(tbl, baslik, dosya, bicim, renkler) {
   const sonSatir = tbl.rows[tbl.rows.length - 1];
   tbl.querySelectorAll("th,td").forEach(cell => {
     const rc = cell.getBoundingClientRect(), cs = getComputedStyle(cell);
-    const x = (rc.left - r0.left) * fx + ox, y = rc.top - r0.top + m + bh, w = rc.width * fx, h = rc.height;
+    const x = (rc.left - r0.left) * fx + ox, y = (rc.top - r0.top) * ky + m + bh, w = rc.width * fx, h = rc.height * ky;
     if (uc) {
       c.strokeStyle = "#d5dbe6"; c.lineWidth = 1; c.strokeRect(x, y, w, h);
-      yazi3d(cell.textContent, x + w / 2 + 2, y + h / 2 - 2, Math.round(Math.min(h * .62, parseFloat(cs.fontSize) * 1.6)), w - 8);
+      yazi3d(cell.textContent, x + w / 2 + 2, y + h / 2 - 2, Math.round(Math.min(h * .62, parseFloat(cs.fontSize) * 1.6 * k3)), w - 8);
       return;
     }
     if (neon) {
