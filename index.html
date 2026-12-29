@@ -4241,7 +4241,8 @@ function penCiz(k, kapali) {
   const b = kutu.querySelector(".pen-btn");
   if (b) { b.setAttribute("aria-expanded", String(!kapali)); b.title = kapali ? "Aç" : "Kapat"; }
 }
-function penUygula() { PEN.forEach(([k]) => penCiz(k, penKapali(k))); }
+// Üstteki düğmeyle pencerede açık duran bölüme dokunulmaz (yoksa otomatik yenileme onu kapatıyordu)
+function penUygula() { PEN.forEach(([k, id]) => { if (!$(id).closest("#secModal")) penCiz(k, penKapali(k)); }); }
 function penDegistir(k, kapali) {
   penKul[k] = kapali;
   try { localStorage.setItem("pen_durum", JSON.stringify(penKul)); } catch (e) {}
