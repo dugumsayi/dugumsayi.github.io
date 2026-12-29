@@ -2592,12 +2592,73 @@ function gifRenkAc() {
   document.body.append(ov);
 }
 
+// Neon resmin renkleri (kullanıcı seçer, cihazda saklanır)
+const NEON_RENK = { zemin: "#04050d", baslik: "#ff2bd6", sayi: "#21e6ff", toplam: "#39ff88", eksik: "#ff4d6d" };
+// Renkler hesapta (user_metadata.neon_renk) saklanır; cihazdaki kopya çevrimdışı ve anında kullanım içindir
+const neonAnahtar = () => "neonResimV1:" + myId();
+const neonBekle = () => "neonResimBekle:" + myId();   // hesaba henüz gitmemiş değişiklik
+function neonRenk() {
+  const a = lsGet(neonAnahtar(), null) || lsGet("neonResimV1", null) || {}, r = {};
+  Object.keys(NEON_RENK).forEach(k => r[k] = /^#[0-9a-f]{6}$/i.test(a[k]) ? a[k] : NEON_RENK[k]);
+  return r;
+}
+async function neonEsitle() {   // hesapla aynıysa true döner
+  if (!me || !sb || !navigator.onLine) return false;
+  const uid = me.id;
+  try {
+    if (!lsGet(neonBekle(), false)) {
+      const { data, error } = await sb.auth.getUser();
+      if (error) throw error;
+      if (!me || me.id !== uid || lsGet(neonBekle(), false)) return false;
+      const uzak = data.user.user_metadata && data.user.user_metadata.neon_renk;
+      if (uzak) { lsSet(neonAnahtar(), uzak); return true; }
+      if (!lsGet(neonAnahtar(), null) && !lsGet("neonResimV1", null)) return true;   // hiç renk seçilmemiş
+      lsSet(neonBekle(), true);   // bu cihazda önceden seçilen renkleri hesaba yükle
+    }
+    const giden = neonRenk();
+    const { error } = await sb.auth.updateUser({ data: { neon_renk: giden } });
+    if (error) throw error;
+    if (me && me.id === uid && JSON.stringify(giden) === JSON.stringify(neonRenk())) lsSet(neonBekle(), false);
+    return true;
+  } catch (e) { return false; }
+}
+setTimeout(neonEsitle, 4000);
+setInterval(() => { if (!document.hidden) neonEsitle(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) neonEsitle(); });
+window.addEventListener("online", () => setTimeout(neonEsitle, 3000));
+async function neonRenkAc() {
+  await neonEsitle();
+  document.querySelectorAll(".neon-renk-ov").forEach(x => x.remove());
+  const renk = neonRenk(), ov = el("div", "neon-renk-ov");
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  const kart = el("div", "");
+  kart.style.cssText = "background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:360px;width:100%;max-height:90vh;overflow:auto";
+  const liste = el("div", ""); liste.style.cssText = "display:flex;flex-direction:column;gap:10px;margin:12px 0";
+  const kutular = {};
+  [["zemin", "Arka plan"], ["baslik", "Başlıklar"], ["sayi", "Sayılar"], ["toplam", "Toplam satırı ve tamam"], ["eksik", "Eksik (okunmayan)"]].forEach(([k, ad]) => {
+    const sat = el("label", ""); sat.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px";
+    const inp = el("input", ""); inp.type = "color"; inp.value = renk[k]; inp.style.cssText = "width:64px;height:38px;padding:2px;background:transparent";
+    kutular[k] = inp; sat.append(el("span", "", ad), inp); liste.append(sat);
+  });
+  const alt = el("div", ""); alt.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+  const kaydet = el("button", "", "Kaydet"); kaydet.type = "button";
+  kaydet.onclick = () => { const r = {}; Object.keys(kutular).forEach(k => r[k] = kutular[k].value); lsSet(neonAnahtar(), r); lsSet(neonBekle(), true); ov.remove(); neonEsitle().then(ok => msg(ok ? "Neon renkleri hesabınıza kaydedildi." : "Renkler bu cihaza kaydedildi; bağlantı gelince hesabınıza gönderilecek.")); };
+  const vars = el("button", "alt", "Varsayılan"); vars.type = "button";
+  vars.onclick = () => Object.keys(kutular).forEach(k => kutular[k].value = NEON_RENK[k]);
+  const kapat = el("button", "alt", "Kapat"); kapat.type = "button"; kapat.onclick = () => ov.remove();
+  alt.append(kaydet, vars, kapat);
+  kart.append(el("strong", "", "Neon renkleri"), liste, alt); ov.append(kart);
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  document.body.append(ov);
+}
+
 // Tabloyu (çerçeveyi) tam kırpılmış, yüksek çözünürlüklü PNG olarak kaydet.
 // Telefonda paylaşım menüsü (WhatsApp vb.) açılır, olmazsa indirir. Renkler ekrandaki görünümle aynıdır.
 function tabloResim(tbl, baslik, dosya, bicim) {
-  const gif = bicim === "gif";   // başarılı kaydedilirse/paylaşılırsa true döner (Promise)
+  const nr = neonRenk();
+  const gif = bicim === "gif", neon = bicim === "neon";   // başarılı kaydedilirse/paylaşılırsa true döner (Promise)
   if (!tbl) { msg("Kaydedilecek tablo yok."); return Promise.resolve(false); }
-  const r0 = tbl.getBoundingClientRect(), m = gif ? 4 : 6, sc = gif ? 3 : 4;           // m: ince kenar payı, sc: çözünürlük çarpanı
+  const r0 = tbl.getBoundingClientRect(), m = neon ? 18 : gif ? 4 : 6, sc = gif ? 3 : 4;           // m: ince kenar payı, sc: çözünürlük çarpanı
   const bh = baslik ? 38 : 0;                                       // üstte kullanıcı adı şeridi (resimde ad görünsün)
   let H = Math.ceil(r0.height + m * 2 + bh), tw = r0.width;
   if (gif) tw = Math.max(r0.width, Math.ceil(H * 0.8) - m * 2);       // GIF: sütunlar yatayda genişler, yanlarda boş alan kalmaz
@@ -2607,20 +2668,35 @@ function tabloResim(tbl, baslik, dosya, bicim) {
   const ciz = (accent) => {          // accent: GIF karesinin rengi (null = tablonun kendi renkleri)
   const cv = document.createElement("canvas"); cv.width = W * sc; cv.height = H * sc;
   const c = cv.getContext("2d"); c.scale(sc, sc);
-  c.fillStyle = getComputedStyle(document.body).backgroundColor; c.fillRect(0, 0, W, H);
+  // Neon: parlayan çerçeve ve yazı (shadowBlur ölçeklenmediği için sc ile çarpılır)
+  const isik = (renk, guc) => { c.shadowColor = renk; c.shadowBlur = guc * sc; };
+  const neonKutu = (x, y, w, h, renk) => { c.fillStyle = nr.zemin; c.fillRect(x, y, w, h); isik(renk, 8); c.strokeStyle = renk; c.lineWidth = 1.5; c.strokeRect(x + 1, y + 1, w - 2, h - 2); c.shadowBlur = 0; };
+  const neonYazi = (yazi, x, y, renk, en) => { isik(renk, 9); c.fillStyle = renk; c.fillText(yazi, x, y, en); c.shadowBlur = 2 * sc; c.fillStyle = "#fff"; c.globalAlpha = .65; c.fillText(yazi, x, y, en); c.globalAlpha = 1; c.shadowBlur = 0; };
+  c.fillStyle = neon ? nr.zemin : getComputedStyle(document.body).backgroundColor; c.fillRect(0, 0, W, H);
   c.textAlign = "center"; c.textBaseline = "middle";
   if (baslik) {
     const th0 = tbl.querySelector("th"), ts = th0 ? getComputedStyle(th0) : null;
+    const t = (secili || "").split("-"), tarih = t.length === 3 ? t[2] + "." + t[1] + "." + t[0] : "";
+    c.font = "800 17px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+    if (neon) { neonKutu(ox, m, tw, bh, nr.baslik); neonYazi(baslik + (tarih ? " · " + tarih : ""), ox + tw / 2, m + bh / 2, nr.baslik, tw - 12); }
+    else {
     c.fillStyle = accent || (ts ? ts.backgroundColor : "#263650"); c.fillRect(ox, m, tw, bh);
     c.strokeStyle = accent || (ts ? ts.borderTopColor : "#3b4a60"); c.lineWidth = 1.5; c.strokeRect(ox, m, tw, bh);
-    const t = (secili || "").split("-"), tarih = t.length === 3 ? t[2] + "." + t[1] + "." + t[0] : "";
     c.fillStyle = accent ? "#fff" : (ts ? ts.color : "#fff"); c.font = "800 17px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
     c.fillText(baslik + (tarih ? " · " + tarih : ""), ox + tw / 2, m + bh / 2, tw - 12);
+    }
   }
   const sonSatir = tbl.rows[tbl.rows.length - 1];
   tbl.querySelectorAll("th,td").forEach(cell => {
     const rc = cell.getBoundingClientRect(), cs = getComputedStyle(cell);
     const x = (rc.left - r0.left) * fx + ox, y = rc.top - r0.top + m + bh, w = rc.width * fx, h = rc.height;
+    if (neon) {
+      const fark = cell.classList.contains("tablet-fark");
+      const renk = cell.tagName === "TH" ? nr.baslik : cell.parentElement === sonSatir ? nr.toplam : fark ? (cell.classList.contains("tamam") ? nr.toplam : nr.eksik) : nr.sayi;
+      c.font = "800 " + Math.round(parseFloat(cs.fontSize) * 1.12) + "px system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+      neonKutu(x, y, w, h, renk); neonYazi(cell.textContent, x + w / 2, y + h / 2, renk, w - 6);
+      return;
+    }
     const vurgu = accent && (cell.tagName === "TH" || cell.parentElement === sonSatir);   // üst satır ve toplam satırı renkli
     c.fillStyle = vurgu ? accent : cs.backgroundColor; c.fillRect(x, y, w, h);
     c.strokeStyle = accent || cs.borderTopColor; c.lineWidth = 1.5; c.strokeRect(x, y, w, h);
@@ -2630,7 +2706,7 @@ function tabloResim(tbl, baslik, dosya, bicim) {
   return cv;
   };
   const cv = gif ? null : ciz(null);
-  const ad = (dosya + "-" + secili).toLocaleLowerCase("tr").replace(/[^a-z0-9ğüşıöç_-]+/gi, "-").replace(/-+/g, "-") + (gif ? ".gif" : ".png");
+  const ad = (dosya + "-" + secili).toLocaleLowerCase("tr").replace(/[^a-z0-9ğüşıöç_-]+/gi, "-").replace(/-+/g, "-") + (neon ? "-neon.png" : gif ? ".gif" : ".png");
   return new Promise(done => {
     const indir = blob => {
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = ad;
@@ -3117,9 +3193,22 @@ function renderShared() {
       const ok = await tabloResim(tbl, u.ad || "", "makine-tablosu-" + (u.ad || ""), "gif");
       if (ok && dondurulacak) await tabloyuDondur();
     };
+    const nb = el("button", "sm", "✨ Neon olarak gönder"); nb.type = "button";   // yalnızca kendi tablomda
+    nb.onclick = async () => {
+      const dondurulacak = !!me && duzenlenir() && gorAyar.tabloDondur !== false;
+      if (dondurulacak) {
+        if (!navigator.onLine) { alert("İnternet yokken tablo gönderilip dondurulamaz. Bağlantı gelince tekrar deneyin."); return; }
+        if (!confirm("Tablo neon resim olarak gönderilecek ve ardından bu vardiyanın tablosu dondurulacak; hiçbir değişiklik yapılamayacak. Devam edilsin mi?")) return;
+      }
+      const ok = await tabloResim(tbl, u.ad || "", "makine-tablosu-" + (u.ad || ""), "neon");
+      if (ok && dondurulacak) await tabloyuDondur();
+    };
     const satirKutu = el("div", "u-row"), sol = el("div", "u-sol"), sag = el("div", "u-ozet hide");
     sag.dataset.uid = uid;
-    sol.append(wrap, rb, gb, gr, krBtn); satirKutu.append(sol, sag); card.append(satirKutu); box.append(card);
+    sol.append(wrap, rb, gb, gr, krBtn); if (benim) {
+      const nrb = el("button", "alt sm", "🎨 Neon renkleri"); nrb.type = "button"; nrb.onclick = e => { e.stopPropagation(); neonRenkAc(); };
+      sol.insertBefore(nb, rb); sol.insertBefore(nrb, rb);
+    } satirKutu.append(sol, sag); card.append(satirKutu); box.append(card);
     grand += total;
   });
   try { ozetKartlar(); } catch (e) {}
