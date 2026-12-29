@@ -2626,7 +2626,7 @@ setTimeout(neonEsitle, 4000);
 setInterval(() => { if (!document.hidden) neonEsitle(); }, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) neonEsitle(); });
 window.addEventListener("online", () => setTimeout(neonEsitle, 3000));
-async function neonRenkAc() {
+async function neonRenkAc(tbl, baslik) {
   await neonEsitle();
   document.querySelectorAll(".neon-renk-ov").forEach(x => x.remove());
   const renk = neonRenk(), ov = el("div", "neon-renk-ov");
@@ -2635,28 +2635,37 @@ async function neonRenkAc() {
   kart.style.cssText = "background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:360px;width:100%;max-height:90vh;overflow:auto";
   const liste = el("div", ""); liste.style.cssText = "display:flex;flex-direction:column;gap:10px;margin:12px 0";
   const kutular = {};
+  const onizleme = el("div", ""); onizleme.style.cssText = "margin-top:12px";
+  const onizle = () => {
+    if (!tbl || !tbl.isConnected) { onizleme.textContent = "Ön izleme için pencereyi kapatıp yeniden açın."; return; }
+    const r = {}; Object.keys(kutular).forEach(k => r[k] = kutular[k].value);
+    const cv = tabloResim(tbl, baslik, "", "neon-onizle", r);
+    cv.style.cssText = "display:block;width:100%;height:auto;border-radius:6px"; cv.setAttribute("aria-label", "Neon resim ön izlemesi");
+    onizleme.textContent = ""; onizleme.append(cv);
+  };
   [["zemin", "Arka plan"], ["baslik", "Başlıklar"], ["sayi", "Sayılar"], ["toplam", "Toplam satırı ve tamam"], ["eksik", "Eksik (okunmayan)"]].forEach(([k, ad]) => {
     const sat = el("label", ""); sat.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px";
     const inp = el("input", ""); inp.type = "color"; inp.value = renk[k]; inp.style.cssText = "width:64px;height:38px;padding:2px;background:transparent";
-    kutular[k] = inp; sat.append(el("span", "", ad), inp); liste.append(sat);
+    kutular[k] = inp; inp.oninput = onizle; sat.append(el("span", "", ad), inp); liste.append(sat);
   });
   const alt = el("div", ""); alt.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
   const kaydet = el("button", "", "Kaydet"); kaydet.type = "button";
   kaydet.onclick = () => { const r = {}; Object.keys(kutular).forEach(k => r[k] = kutular[k].value); lsSet(neonAnahtar(), r); lsSet(neonBekle(), true); ov.remove(); neonEsitle().then(ok => msg(ok ? "Neon renkleri hesabınıza kaydedildi." : "Renkler bu cihaza kaydedildi; bağlantı gelince hesabınıza gönderilecek.")); };
   const vars = el("button", "alt", "Varsayılan"); vars.type = "button";
-  vars.onclick = () => Object.keys(kutular).forEach(k => kutular[k].value = NEON_RENK[k]);
+  vars.onclick = () => { Object.keys(kutular).forEach(k => kutular[k].value = NEON_RENK[k]); onizle(); };
   const kapat = el("button", "alt", "Kapat"); kapat.type = "button"; kapat.onclick = () => ov.remove();
   alt.append(kaydet, vars, kapat);
-  kart.append(el("strong", "", "Neon renkleri"), liste, alt); ov.append(kart);
+  kart.append(el("strong", "", "Neon renkleri"), onizleme, liste, alt); ov.append(kart);
   ov.onclick = e => { if (e.target === ov) ov.remove(); };
   document.body.append(ov);
+  onizle();
 }
 
 // Tabloyu (çerçeveyi) tam kırpılmış, yüksek çözünürlüklü PNG olarak kaydet.
 // Telefonda paylaşım menüsü (WhatsApp vb.) açılır, olmazsa indirir. Renkler ekrandaki görünümle aynıdır.
-function tabloResim(tbl, baslik, dosya, bicim) {
-  const nr = neonRenk();
-  const gif = bicim === "gif", neon = bicim === "neon";   // başarılı kaydedilirse/paylaşılırsa true döner (Promise)
+function tabloResim(tbl, baslik, dosya, bicim, renkler) {
+  const nr = renkler || neonRenk();
+  const gif = bicim === "gif", onizle = bicim === "neon-onizle", neon = bicim === "neon" || onizle;   // başarılı kaydedilirse/paylaşılırsa true döner (Promise)
   if (!tbl) { msg("Kaydedilecek tablo yok."); return Promise.resolve(false); }
   const r0 = tbl.getBoundingClientRect(), m = neon ? 18 : gif ? 4 : 6, sc = gif ? 3 : 4;           // m: ince kenar payı, sc: çözünürlük çarpanı
   const bh = baslik ? 38 : 0;                                       // üstte kullanıcı adı şeridi (resimde ad görünsün)
@@ -2670,8 +2679,9 @@ function tabloResim(tbl, baslik, dosya, bicim) {
   const c = cv.getContext("2d"); c.scale(sc, sc);
   // Neon: parlayan çerçeve ve yazı (shadowBlur ölçeklenmediği için sc ile çarpılır)
   const isik = (renk, guc) => { c.shadowColor = renk; c.shadowBlur = guc * sc; };
-  const neonKutu = (x, y, w, h, renk) => { c.fillStyle = nr.zemin; c.fillRect(x, y, w, h); isik(renk, 8); c.strokeStyle = renk; c.lineWidth = 1.5; c.strokeRect(x + 1, y + 1, w - 2, h - 2); c.shadowBlur = 0; };
-  const neonYazi = (yazi, x, y, renk, en) => { isik(renk, 9); c.fillStyle = renk; c.fillText(yazi, x, y, en); c.shadowBlur = 2 * sc; c.fillStyle = "#fff"; c.globalAlpha = .65; c.fillText(yazi, x, y, en); c.globalAlpha = 1; c.shadowBlur = 0; };
+  const neonKutu = (x, y, w, h, renk) => { c.fillStyle = nr.zemin; c.fillRect(x, y, w, h); c.globalAlpha = .16; c.fillStyle = renk; c.fillRect(x, y, w, h); c.globalAlpha = 1; isik(renk, 8); c.strokeStyle = renk; c.lineWidth = 2.5; c.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); c.shadowBlur = 0; };
+  // Yazı seçilen rengin kendisiyle çizilir (üstüne beyaz katman yok, yoksa her renk beyaz görünür)
+  const neonYazi = (yazi, x, y, renk, en) => { c.fillStyle = renk; isik(renk, 10); c.fillText(yazi, x, y, en); c.shadowBlur = 0; c.fillText(yazi, x, y, en); };
   c.fillStyle = neon ? nr.zemin : getComputedStyle(document.body).backgroundColor; c.fillRect(0, 0, W, H);
   c.textAlign = "center"; c.textBaseline = "middle";
   if (baslik) {
@@ -2705,6 +2715,7 @@ function tabloResim(tbl, baslik, dosya, bicim) {
   });
   return cv;
   };
+  if (onizle) return ciz(null);   // yalnızca ön izleme: kaydetmez, göndermez, tabloyu kilitlemez
   const cv = gif ? null : ciz(null);
   const ad = (dosya + "-" + secili).toLocaleLowerCase("tr").replace(/[^a-z0-9ğüşıöç_-]+/gi, "-").replace(/-+/g, "-") + (neon ? "-neon.png" : gif ? ".gif" : ".png");
   return new Promise(done => {
@@ -3206,7 +3217,7 @@ function renderShared() {
     const satirKutu = el("div", "u-row"), sol = el("div", "u-sol"), sag = el("div", "u-ozet hide");
     sag.dataset.uid = uid;
     sol.append(wrap, rb, gb, gr, krBtn); if (benim) {
-      const nrb = el("button", "alt sm", "🎨 Neon renkleri"); nrb.type = "button"; nrb.onclick = e => { e.stopPropagation(); neonRenkAc(); };
+      const nrb = el("button", "alt sm", "🎨 Neon renkleri"); nrb.type = "button"; nrb.onclick = e => { e.stopPropagation(); neonRenkAc(tbl, u.ad || ""); };
       sol.insertBefore(nb, rb); sol.insertBefore(nrb, rb);
     } satirKutu.append(sol, sag); card.append(satirKutu); box.append(card);
     grand += total;
