@@ -3354,7 +3354,7 @@ function renderShared() {
   if (agg.size) {
     const tbl = el("table"), head = el("thead"), hr = el("tr"), body = el("tbody");
     const TN = tonajHazir(), kt = TN ? tonajToplamlari(agg) : {}, R = TN ? tonajRapor(kt) : null;
-    (TN ? ["MAKİNE","A","B","TOPLAM","GEREKEN","DURUM"] : ["MAKİNE","A","B","TOPLAM"]).filter(h => (h !== "A" && h !== "B") || gorAyar.tabletOkunmayan === true).concat(gorAyar.tabletOkunmayan ? ["OKUNAN","OKUNMAYAN"] : []).forEach(h => hr.append(el("th", "", h))); head.append(hr); tbl.append(head);
+    (TN ? ["MAKİNE","A","B","SAYILAR","GEREKEN","DURUM"] : ["MAKİNE","A","B","SAYILAR"]).filter(h => (h !== "A" && h !== "B") || gorAyar.tabletOkunmayan === true).concat(gorAyar.tabletOkunmayan ? ["OKUNAN","OKUNMAYAN"] : []).forEach(h => hr.append(el("th", "", h))); head.append(hr); tbl.append(head);
     [...agg.values()].sort((a, b) => adKar(a.nm === "(adsız)" ? "" : a.nm, b.nm === "(adsız)" ? "" : b.nm)).forEach(x => {
       const tr = el("tr"); tr.append(el("td", "sn", x.nm)); if (gorAyar.tabletOkunmayan === true) tr.append(el("td", "t", x.ab?fmt(x.a):"—"), el("td", "t", x.ab?fmt(x.b):"—")); tr.append(el("td", "t", fmt(x.s)));
       if (TN) { const d = tonajDurum(x.nm, kt); tr.append(el("td", "t", d.gereken == null ? "" : fmt(d.gereken)), el("td", "tn-d " + d.sinif, d.metin)); }
