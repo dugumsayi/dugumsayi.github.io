@@ -1823,7 +1823,7 @@ body:not(.tablet-okunmayan-acik) #mineTbl td.m{min-width:100px}
   <div id="hedefKutu" class="hedef-kutu hide"><div class="sec-head" id="hedefHead"><h3>Hedef takibi</h3></div></div>
   <div class="bar"><button id="satirBtn" type="button" class="alt sm">+ Satır ekle</button><button id="satirSilBtn" type="button" class="alt sm">− Satır sil</button><button id="sayiSil" type="button" class="red sm">Sayıları sil (makine adları kalır)</button></div>
   <p id="gonderNot" class="mut hide">✓ Tablonuzu resim olarak kaydettiniz; bu vardiyanın tablosu donduruldu. Artık hiçbir değişiklik yapılamaz.</p>
-  <div class="scroll"><table id="mineTbl"><thead><tr><th>MAKİNE</th><th>TOPLAM</th><th class="tablet-kolon">OKUNAN</th><th class="tablet-kolon">OKUNMAYAN</th><th>SAYI EKLE</th></tr></thead><tbody id="mine"></tbody><tfoot><tr class="tot"><td>TOPLAM</td><td id="mineToplam">0</td><td class="tablet-kolon" id="mineAtilanToplam">0</td><td class="tablet-kolon" id="mineOkunmayanToplam">0</td><td></td></tr></tfoot></table></div>
+  <div class="scroll"><table id="mineTbl"><thead><tr><th>MAKİNE</th><th>SAYILAR</th><th class="tablet-kolon">OKUNAN</th><th class="tablet-kolon">OKUNMAYAN</th><th>SAYI EKLE</th></tr></thead><tbody id="mine"></tbody><tfoot><tr class="tot"><td>TOPLAM</td><td id="mineToplam">0</td><td class="tablet-kolon" id="mineAtilanToplam">0</td><td class="tablet-kolon" id="mineOkunmayanToplam">0</td><td></td></tr></tfoot></table></div>
 </div>
 
 <section class="panel" id="gunPanel">
@@ -3193,14 +3193,14 @@ function tonajPanelCiz(kap, R) {
     gd.append(hedefP);
     const gt = el("table", "tn-gt"), gh = el("tr");
     ["GRUP / MAKİNE", "SAYI (gereken)", "ATILAN (" + (atKip === "tum" ? kapEtiket() : atKip === "gun" ? "seçili gün" : atKip === "dongu" ? "vardiya döngüsü" : "seçili vardiya") + ")", "FARK", "KALAN (" + (atKip === "tum" ? kapEtiket() : atKip === "gun" ? "seçili gün" : atKip === "dongu" ? "vardiya döngüsü" : "seçili vardiya") + ")", "DURUM"].forEach(x => gh.append(el("th", "", x))); gt.append(gh);
-    const fark = f => f > 0 ? "−" + fmt(f) : (f < 0 ? "+" + fmt(-f) : "0");
+    const fark = f => f < 0 ? "+" + fmt(-f) : "—";   // yalnızca fazla atılan gösterilir
     gNo.forEach(g => {
       const L = gruplu.filter(x => x.grup === g);
       const tg = L.reduce((p, x) => p + x.g, 0), ta = L.reduce((p, x) => p + at(x), 0), tf = Math.round((tg - ta) * 100) / 100;
       const gKalan = L.reduce((p, x) => p + kalanX(x), 0);   // gruptaki eksik makinelerin kalan toplamı
       const hr = el("tr", "tn-grup-bas");
       hr.append(el("td", "", g + ". Grup · " + L.length + " makine"), el("td", "", fmt(tg)), el("td", "", fmt(ta)),
-        el("td", tf > 0 ? "tn-eksik" : "tn-tamam", fark(tf)), el("td", gKalan > 0 ? "tn-eksik" : "tn-tamam", kalanMetin(gKalan)), el("td", tf > 0 ? "tn-eksik" : "tn-tamam", tf > 0 ? "✗ eksik" : "✓ tamam"));
+        el("td", tf < 0 ? "tn-tamam" : "tn-yok", fark(tf)), el("td", gKalan > 0 ? "tn-eksik" : "tn-tamam", kalanMetin(gKalan)), el("td", tf > 0 ? "tn-eksik" : "tn-tamam", tf > 0 ? "✗ eksik" : "✓ tamam"));
       gt.append(hr);
       tikla(hr.children[2], "g" + g, hr, L, true); if (gecmisAcik.has("g" + g)) gt.append(zamanSatir(L, true));
       L.forEach(x => {
@@ -3209,7 +3209,7 @@ function tonajPanelCiz(kap, R) {
         const tamTur = tur384(x), turKalan = Math.max(0, HEDEF_POZ - (Math.max(0, at(x)) - tamTur * HEDEF_POZ));
         const turYazi = tamTur + " kere fullendi" + (turKalan < HEDEF_POZ ? " · sonraki fullenmeye " + fmt(turKalan) + " kaldı" : "");
         r.append(el("td", "", x.k), el("td", "", fmt(x.g)), el("td", "", fmt(at(x))),
-          el("td", f > 0 ? "tn-eksik" : "tn-tamam", fark(f)), el("td", tamTur > 0 ? "tn-tamam" : (turKalan < HEDEF_POZ ? "tn-eksik" : "tn-yok"), turYazi), el("td", f > 0 ? "tn-eksik" : (at(x) <= 0 ? "tn-yok" : "tn-tamam"), durum));
+          el("td", f < 0 ? "tn-tamam" : "tn-yok", fark(f)), el("td", tamTur > 0 ? "tn-tamam" : (turKalan < HEDEF_POZ ? "tn-eksik" : "tn-yok"), turYazi), el("td", f > 0 ? "tn-eksik" : (at(x) <= 0 ? "tn-yok" : "tn-tamam"), durum));
         gt.append(r);
         tikla(r.children[2], "m" + x.k, r, [x]); if (gecmisAcik.has("m" + x.k)) gt.append(zamanSatir([x]));
       });
