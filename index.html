@@ -4233,7 +4233,8 @@ const PEN = [
 ];
 var penKul = {}, penIsleniyor = false;
 try { penKul = JSON.parse(localStorage.getItem("pen_durum") || "{}") || {}; } catch (e) { penKul = {}; }
-const penVars = k => (gorAyar.kapali && typeof gorAyar.kapali[k] === "boolean") ? gorAyar.kapali[k] : (k === "log");
+delete penKul.benim;   // "Benim girişlerim" her açılışta açık gelir
+const penVars = k => k === "benim" ? false : (gorAyar.kapali && typeof gorAyar.kapali[k] === "boolean") ? gorAyar.kapali[k] : (k === "log");
 const penKapali = k => typeof penKul[k] === "boolean" ? penKul[k] : penVars(k);
 function penCiz(k, kapali) {
   const p = PEN.find(x => x[0] === k), kutu = $(p[1]);
