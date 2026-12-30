@@ -7306,7 +7306,8 @@ function prfHesapla(list, vBas, mola, simdi) {
   const uyari = el("p"); uyari.setAttribute("role", "status");
   const canli = el("div", "prf-canli"), hatirlat = el("p", "prf-hatirlat hide"), oneri = el("div"), raporBtn = el("button", "alt sm", "📤 Vardiya raporu");
   raporBtn.type = "button"; hatirlat.setAttribute("role", "alert");
-  kutu.append(bas, onceBtn, sayacSatir, molaSatir, uyari, hatirlat, canli, ozet, raporBtn, oneri, ic);
+  const kalanSatir = el("p");
+  kutu.append(bas, onceBtn, sayacSatir, molaSatir, uyari, kalanSatir, hatirlat, canli, ozet, raporBtn, oneri, ic);
   const HATIRLAT_DK = 20;   // bu kadar dakika sayı girilmezse uyarır
   let sonP = null, sonMola = null, titredi = 0;
   const hizSinifi = h => PRF_HIZ.find(x => Math.round(h * 100) / 100 >= x[0]) || PRF_HIZ[3];
@@ -7317,9 +7318,13 @@ function prfHesapla(list, vBas, mola, simdi) {
     let son = sonP && sonP.satirlar.length ? sonP.son : vBas;
     if (sonMola && simdi >= sonMola[1]) son = Math.max(son, sonMola[1]);   // moladan sonra süre yeniden başlar
     const dk = Math.floor((simdi - son) / 60000), goster = acik && dk >= HATIRLAT_DK;
+    const suruyor = !onceki && !!myId() && simdi >= vBas && simdi < vBas + 8 * 3600000;
+    const kalan = Math.ceil((vBas + 8 * 3600000 - simdi) / 60000);
+    const bitis = "⏳ Vardiyanın bitmesine " + kalan + " dk kaldı" + (kalan >= 60 ? " (" + Math.floor(kalan / 60) + " sa " + (kalan % 60) + " dk)" : "");
+    kalanSatir.textContent = suruyor && !goster ? bitis : "";   // uyarı açıksa süre uyarının yanında yazar
     hatirlat.classList.toggle("hide", !goster);
     if (!goster) return;
-    hatirlat.textContent = "⏰ " + dk + " dakikadır sayı girmediniz.";
+    hatirlat.textContent = "⏰ " + dk + " dakikadır sayı girmediniz. · " + bitis;
     if (titredi !== son) { titredi = son; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
   }
   const sureKutu = el("div", "gs-kaydir"); kutu.append(sureKutu);
@@ -7623,3 +7628,4 @@ function prfHesapla(list, vBas, mola, simdi) {
 </script>
 </body>
 </html>
+000000000000000000000000000
