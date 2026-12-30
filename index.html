@@ -3354,6 +3354,7 @@ function renderShared() {
   if (agg.size) {
     const tbl = el("table"), head = el("thead"), hr = el("tr"), body = el("tbody");
     const TN = tonajHazir(), kt = TN ? tonajToplamlari(agg) : {}, R = TN ? tonajRapor(kt) : null;
+    window.prfEksik = R ? R.eksik : null;
     (TN ? ["MAKİNE","A","B","SAYILAR","GEREKEN","DURUM"] : ["MAKİNE","A","B","SAYILAR"]).filter(h => (h !== "A" && h !== "B") || gorAyar.tabletOkunmayan === true).concat(gorAyar.tabletOkunmayan ? ["OKUNAN","OKUNMAYAN"] : []).forEach(h => hr.append(el("th", "", h))); head.append(hr); tbl.append(head);
     [...agg.values()].sort((a, b) => adKar(a.nm === "(adsız)" ? "" : a.nm, b.nm === "(adsız)" ? "" : b.nm)).forEach(x => {
       const tr = el("tr"); tr.append(el("td", "sn", x.nm)); if (gorAyar.tabletOkunmayan === true) tr.append(el("td", "t", x.ab?fmt(x.a):"—"), el("td", "t", x.ab?fmt(x.b):"—")); tr.append(el("td", "t", fmt(x.s)));
@@ -7251,6 +7252,8 @@ window.kisiRekorGoster = async function (uid, ad) {
 #prfKutu .prf-hiz.normal{background:#9a5b00}
 #prfKutu .prf-hiz.hizli{background:#1b7f3b}
 #prfKutu .prf-hiz.cok{background:#6d3fd4}
+#prfKutu .prf-canli strong{font-size:26px}
+#prfKutu .prf-hatirlat{padding:8px 12px;border-radius:8px;background:#9a5b00;color:#fff;font-weight:700}
 #prfKutu .prf-molada td{font-weight:800;color:var(--blue)}
 #prfKutu .prf-mola{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 </style>
@@ -7295,7 +7298,64 @@ function prfHesapla(list, vBas, mola, simdi) {
   cikBtn.type = iptalBtn.type = "button"; sayac.setAttribute("role", "timer");
   const sayacSatir = el("div", "prf-mola"); sayacSatir.append(cikBtn, sayac, iptalBtn);
   const uyari = el("p"); uyari.setAttribute("role", "status");
-  kutu.append(bas, onceBtn, sayacSatir, molaSatir, uyari, ozet, ic);
+  const canli = el("div", "prf-canli"), hatirlat = el("p", "prf-hatirlat hide"), oneri = el("div"), raporBtn = el("button", "alt sm", "📤 Vardiya raporu");
+  raporBtn.type = "button"; hatirlat.setAttribute("role", "alert");
+  kutu.append(bas, onceBtn, sayacSatir, molaSatir, uyari, hatirlat, canli, ozet, raporBtn, oneri, ic);
+  const HATIRLAT_DK = 20;   // bu kadar dakika sayı girilmezse uyarır
+  let sonP = null, sonMola = null, titredi = 0;
+  const hizSinifi = h => PRF_HIZ.find(x => Math.round(h * 100) / 100 >= x[0]) || PRF_HIZ[3];
+  function hatirlatCiz() {
+    const simdi = simdiMs(), vBas = prfBas(), k = lsGet(sayacAnahtar(), null);
+    const acik = !onceki && !hata && !!myId() && simdi >= vBas && simdi < vBas + 8 * 3600000
+      && !(sonMola && simdi >= sonMola[0] && simdi < sonMola[1]) && !(k && simdi < k.bit);
+    let son = sonP && sonP.satirlar.length ? sonP.son : vBas;
+    if (sonMola && simdi >= sonMola[1]) son = Math.max(son, sonMola[1]);   // moladan sonra süre yeniden başlar
+    const dk = Math.floor((simdi - son) / 60000), goster = acik && dk >= HATIRLAT_DK;
+    hatirlat.classList.toggle("hide", !goster);
+    if (!goster) return;
+    hatirlat.textContent = "⏰ " + dk + " dakikadır sayı girmediniz.";
+    if (titredi !== son) { titredi = son; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+  }
+  function ekCiz() {
+    canli.textContent = ""; oneri.textContent = "";
+    const son = sonP && sonP.satirlar[sonP.satirlar.length - 1];
+    if (son && son.hiz != null) {
+      const d = hizSinifi(son.hiz);
+      canli.append(el("strong", "", sayi(son.hiz, 2) + " / dk "), el("span", "prf-hiz " + d[2], d[1]),
+        el("div", "mut", "Son aralık" + (sonP.tahmin != null ? " · vardiya sonu tahmini " + sayi(sonP.tahmin, 0) : "")));
+    }
+    const e = !onceki && window.prfEksik;
+    if (e && e.length) {
+      oneri.append(el("strong", "", "Sıradaki makineler (tamamlanmaya en yakın)"));
+      const ul = el("ul");
+      e.slice().sort((a, b) => a.f - b.f).slice(0, 5).forEach(x => ul.append(el("li", "", x.k + ": " + sayi(x.f, 2) + " kaldı")));
+      oneri.append(ul);
+    }
+    hatirlatCiz();
+  }
+  raporBtn.onclick = () => {
+    if (!sonP || !sonP.satirlar.length) { uyari.textContent = "Rapor için önce sayı girin."; return; }
+    const vBas = prfBas(), e = (!onceki && window.prfEksik) || [];
+    const satir = ["Vardiya raporu · " + new Date(vBas).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" }) + " " + saat(vBas),
+      "Toplam: " + sayi(sonP.toplam, 2), "Dakikada ortalama: " + sayi(sonP.ort, 2) + " (" + hizSinifi(sonP.ort)[1] + ")",
+      "Son giriş: " + saat(sonP.son), sonMola ? "Mola: " + saat(sonMola[0]) + "–" + saat(sonMola[1]) : "Mola: girilmedi"];
+    if (e.length) {
+      satir.push("Eksik makineler (" + e.length + "):");
+      for (let i = 0; i < e.length; i += 3) satir.push(e.slice(i, i + 3).map(x => x.k + ": " + sayi(x.f, 2)).join("   "));
+    }
+    const c = document.createElement("canvas"); c.width = 720; c.height = 60 + satir.length * 40;
+    const g = c.getContext("2d"); g.fillStyle = "#151b2a"; g.fillRect(0, 0, c.width, c.height);
+    satir.forEach((t, i) => { g.fillStyle = i ? "#e6e9f2" : "#8aa8ff"; g.font = (i ? "" : "bold ") + "26px sans-serif"; g.fillText(t, 32, 56 + i * 40); });
+    c.toBlob(async b => {
+      const f = new File([b], "vardiya-raporu.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        try { await navigator.share({ files: [f] }); return; } catch (x) { if (x.name === "AbortError") return; }
+      }
+      const a = el("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    });
+  };
+  setInterval(hatirlatCiz, 30000);
   let list = [], anahtar = "", istek = 0, zaman = 0, hata = false;
   const saat = t => new Date(t).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
   const sayi = (n, k) => n.toLocaleString("tr-TR", { maximumFractionDigits: k });
@@ -7306,6 +7366,7 @@ function prfHesapla(list, vBas, mola, simdi) {
     const ms = v => { let [h, d] = v.split(":").map(Number); if (vno === 2 && h < 8) h += 24; return vBas + ((h - vno * 8) * 60 + d) * 60000; };
     const mola = m1.value && m2.value && ms(m2.value) > ms(m1.value) ? [ms(m1.value), ms(m2.value)] : null;
     const p = prfHesapla(list, vBas, mola, simdiMs());
+    sonP = hata ? null : p; sonMola = mola; ekCiz();
     ic.textContent = "";
     if (hata) { ozet.textContent = "Performans yüklenemedi. İnternet bağlantınızı kontrol edin."; return; }
     let molaGoster = !!mola;
