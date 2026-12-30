@@ -7265,8 +7265,9 @@ function prfHesapla(list, vBas, mola, simdi) {
   const satirlar = [];
   noktalar.forEach(n => {
     if (n.top === onceTop) return;
-    const dk = calisma(once, n.t), atilan = n.top - onceTop;
-    const bas = mola && once >= mola[0] && once < mola[1] && n.t > mola[1] ? mola[1] : once;
+    // Mola bu aralığın içinde bitiyorsa aralık mola bitişinden başlar
+    const bas = mola && once < mola[1] && n.t > mola[1] ? mola[1] : once;
+    const dk = calisma(bas, n.t), atilan = n.top - onceTop;
     satirlar.push({ bas, bit: n.t, dk, atilan, hiz: dk >= 1 ? atilan / dk : null, top: n.top });
     once = n.t; onceTop = n.top;
   });
