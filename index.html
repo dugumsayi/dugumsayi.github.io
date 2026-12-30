@@ -5859,6 +5859,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { zi
       buf = ""; eksi = false; titre(); degerCiz(); ciz(true);
     }
 
+    const hizliSira = el("div", "hz-pad"); hizliSira.style.marginTop = "8px";
+    [1, 5, 10, 20, 50, 100].forEach(n => { const b = el("button", "", "+" + n); b.type = "button"; b.onclick = () => { buf = String(n); eksi = false; ekle(); }; hizliSira.append(b); });
+    $("hizliPad").after(hizliSira);
+
     function geriAl() {
       if (!son) { mesaj("Geri alınacak bir ekleme yok.", "hata"); return; }
       if (!duzenlenir() || !rowOf(son.r)) { mesaj("Geri alınamadı.", "hata"); return; }
@@ -7356,6 +7360,86 @@ function prfHesapla(list, vBas, mola, simdi) {
     });
   };
   setInterval(hatirlatCiz, 30000);
+
+  // ---------- Haftalık hız, makine analizi, devir notu ----------
+  const bolum = (ad, ac) => {
+    const d = el("details"), ic2 = el("div");
+    d.append(el("summary", "", ad), ic2); kutu.append(d);
+    d.ontoggle = async () => {
+      if (!d.open) return;
+      ic2.textContent = "Yükleniyor…";
+      try { await ac(ic2); } catch (e) { ic2.textContent = "Yüklenemedi: " + (e.message || e); }
+    };
+  };
+  const al = async q => { const { data, error } = await q; if (error) throw error; return data || []; };
+  bolum("📈 Haftalık hız karşılaştırması", async k => {
+    const uid = myId(), simdi = simdiMs(), H = 7 * 86400000, bas14 = new Date(simdi - 2 * H).toISOString();
+    const logs14 = [];
+    for (let i = 0; ; i += 1000) {
+      const d = await al(sb.from("sayi_log").select("zaman,sutun,eski,yeni").eq("user_id", uid).gte("zaman", bas14).order("zaman").range(i, i + 999));
+      logs14.push(...d); if (d.length < 1000) break;
+    }
+    const molalar = new Map((await al(sb.from("vardiya_mola").select("vbas,veri").eq("user_id", uid).gte("vbas", bas14))).map(x => [Date.parse(x.vbas), x.veri && x.veri.mola]));
+    const v = new Map();
+    logs14.filter(l => l.sutun !== "makine").forEach(l => { const t = Date.parse(l.zaman), b = vbBul(t); if (!v.has(b)) v.set(b, []); v.get(b).push({ t, f: logFark(l) || 0 }); });
+    const h = [{ top: 0, dk: 0, n: 0 }, { top: 0, dk: 0, n: 0 }];
+    v.forEach((l, vBas) => {
+      const m = molalar.get(vBas), vno = vnoBul(vBas);
+      const ms = x => { let [s, d] = x.split(":").map(Number); if (vno === 2 && s < 8) s += 24; return vBas + ((s - vno * 8) * 60 + d) * 60000; };
+      const r = prfHesapla(l, vBas, m && m[0] && m[1] && ms(m[1]) > ms(m[0]) ? [ms(m[0]), ms(m[1])] : null, simdi);
+      if (r.dk < 1 || r.toplam <= 0) return;
+      const w = h[simdi - vBas < H ? 0 : 1]; w.top += r.toplam; w.dk += r.dk; w.n++;
+    });
+    k.textContent = "";
+    h.forEach((w, i) => k.append(el("p", "", (i ? "Önceki 7 gün: " : "Son 7 gün: ") + (w.n ? sayi(w.top / w.dk, 2) + " / dk · " + w.n + " vardiya · toplam " + sayi(w.top, 0) : "kayıt yok"))));
+    if (h[0].n && h[1].n) { const f = (h[0].top / h[0].dk) / (h[1].top / h[1].dk) * 100 - 100; k.append(el("strong", "", (f >= 0 ? "▲ %" : "▼ %") + sayi(Math.abs(f), 1) + (f >= 0 ? " daha hızlı" : " daha yavaş"))); }
+  });
+  bolum("🔧 Makine analizi (son 30 gün)", async k => {
+    await gecmisYukle(true);
+    if (!gecmisMap) { k.textContent = "Veri henüz alınamadı, kapatıp tekrar açın."; return; }
+    const sinir = new Date(simdiMs() - 30 * 86400000).toLocaleDateString("sv-SE"), sonuc = [];
+    Object.entries(gecmisDetay).forEach(([ad, gunler]) => {
+      const m = tonajMap[ad]; if (!m || !m.acik || m.ton == null) return;
+      const g = tonajYuvarla(m.ton); let eksik = 0, fazla = 0, n = 0;
+      Object.entries(gunler).forEach(([gun, u]) => {
+        if (gun.split("|")[0] < sinir) return;
+        const t = Object.values(u).reduce((a, b) => a + b, 0); n++; if (t < g) eksik++; else if (t > g) fazla++;
+      });
+      if (n) sonuc.push({ ad, n, eksik, fazla });
+    });
+    sonuc.sort((a, b) => b.eksik - a.eksik || a.fazla - b.fazla);
+    k.textContent = sonuc.length ? "" : "Kayıt yok.";
+    sonuc.forEach(x => k.append(el("p", "", x.ad + ": " + x.n + " vardiyanın " + x.eksik + " tanesinde eksik, " + x.fazla + " tanesinde fazla")));
+  });
+  bolum("📝 Vardiya devir notu", async k => {
+    const uid = myId(), yazi = el("textarea"), ekle = el("button", "sm", "Notu bırak"), liste = el("div"), durum = el("p");
+    yazi.maxLength = 500; yazi.rows = 3; yazi.style.width = "100%"; yazi.placeholder = "Örn. S14 arızalı"; ekle.type = "button";
+    const doldur = async () => {
+      const notlar = await al(sb.from("devir_notu").select("id,user_id,ad,metin,zaman").order("zaman", { ascending: false }).limit(10));
+      liste.textContent = notlar.length ? "" : "Henüz not yok.";
+      notlar.forEach(n => {
+        const p = el("p", "", new Date(n.zaman).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) + " · " + n.ad + ": " + n.metin);
+        if (n.user_id === myId()) {
+          const sil = el("button", "alt sm", "Sil"); sil.type = "button";
+          sil.onclick = async () => { try { await al(sb.from("devir_notu").delete().eq("id", n.id)); await doldur(); } catch (e) { durum.textContent = "Silinemedi: " + e.message; } };
+          p.append(" ", sil);
+        }
+        liste.append(p);
+      });
+    };
+    ekle.onclick = async () => {
+      const metin = yazi.value.trim(); if (!metin) return;
+      ekle.disabled = true;
+      try {
+        const a = await al(sb.from("sayilar").select("kullanici").eq("user_id", uid).limit(1));
+        await al(sb.from("devir_notu").insert([{ user_id: uid, ad: (a[0] && a[0].kullanici) || "Kullanıcı", metin }]));
+        yazi.value = ""; durum.textContent = "Not kaydedildi."; await doldur();
+      } catch (e) { durum.textContent = "Kaydedilemedi: " + e.message; }
+      ekle.disabled = false;
+    };
+    await doldur();
+    k.textContent = ""; k.append(yazi, ekle, durum, liste);
+  });
   let list = [], anahtar = "", istek = 0, zaman = 0, hata = false;
   const saat = t => new Date(t).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
   const sayi = (n, k) => n.toLocaleString("tr-TR", { maximumFractionDigits: k });
