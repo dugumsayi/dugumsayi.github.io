@@ -7330,9 +7330,12 @@ function prfHesapla(list, vBas, mola, simdi) {
     }
     const e = !onceki && window.prfEksik;
     if (e && e.length) {
+      const kalan = e.reduce((a, x) => a + x.f, 0), hiz = sonP && sonP.ort > 0 ? sonP.ort : 0;
+      const sure = n => { const d = Math.ceil(n / hiz); return "≈ " + d + " dk" + (d >= 60 ? " (" + Math.floor(d / 60) + " sa " + (d % 60) + " dk)" : ""); };
+      oneri.append(el("p", "", "Makinelerde toplam kalan: " + sayi(kalan, 2) + (hiz ? " · " + sure(kalan) : " · süre için önce sayı girin")));
       oneri.append(el("strong", "", "Sıradaki makineler (tamamlanmaya en yakın)"));
       const ul = el("ul");
-      e.slice().sort((a, b) => a.f - b.f).slice(0, 5).forEach(x => ul.append(el("li", "", x.k + ": " + sayi(x.f, 2) + " kaldı")));
+      e.slice().sort((a, b) => a.f - b.f).slice(0, 5).forEach(x => ul.append(el("li", "", x.k + ": " + sayi(x.f, 2) + " kaldı" + (hiz ? " · " + sure(x.f) : ""))));
       oneri.append(ul);
     }
     hatirlatCiz();
