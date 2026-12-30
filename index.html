@@ -7320,7 +7320,37 @@ function prfHesapla(list, vBas, mola, simdi) {
     hatirlat.textContent = "⏰ " + dk + " dakikadır sayı girmediniz.";
     if (titredi !== son) { titredi = son; if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
   }
+  const sureKutu = el("div", "gs-kaydir"); kutu.append(sureKutu);
+  // Her giriş, bir önceki girişten (ilk giriş için vardiya başından) bu yana o makinede kalındığını gösterir
+  function sureCiz() {
+    sureKutu.textContent = "";
+    if (hata) return;
+    let once = prfBas(); const z = [];
+    list.filter(l => l.f > 0).sort((a, b) => a.t - b.t).forEach(l => {
+      const bas = sonMola && once < sonMola[1] && l.t > sonMola[1] ? sonMola[1] : once;
+      const ara = sonMola ? Math.max(0, Math.min(l.t, sonMola[1]) - Math.max(bas, sonMola[0])) : 0;
+      const ms = l.t - bas - ara, onceki2 = z[z.length - 1];
+      if (onceki2 && onceki2.m === l.m) { onceki2.bit = l.t; onceki2.ms += ms; } else z.push({ m: l.m, bas, bit: l.t, ms });
+      once = l.t;
+    });
+    if (!z.length) return;
+    const top = new Map();
+    z.forEach(x => { const a = top.get(x.m) || []; a.push(Math.round(x.ms / 60000)); top.set(x.m, a); });
+    const tablo = (basliklar, satirlar) => {
+      const t = el("table"), h = el("tr"), g = el("tbody"), th = el("thead");
+      basliklar.forEach(x => h.append(el("th", "", x))); th.append(h);
+      satirlar.forEach(r => { const tr = el("tr"); r.forEach(x => tr.append(el("td", "", x))); g.append(tr); });
+      t.append(th, g); return t;
+    };
+    const topla = a => a.reduce((x, y) => x + y, 0);
+    sureKutu.append(el("h4", "", "Makinelerde kaldığım süre"),
+      tablo(["Makine", "Kalışlar", "Toplam"], [...top].map(([m, a]) => [m, a.join(" + ") + " dk", topla(a) + " dk"])
+        .concat([["TOPLAM", "", topla([...top.values()].map(topla)) + " dk"]])),
+      el("h4", "", "Sırasıyla"),
+      tablo(["Saat", "Makine", "Süre"], z.map(x => [saat(x.bas) + "–" + saat(x.bit), x.m, Math.round(x.ms / 60000) + " dk"])));
+  }
   function ekCiz() {
+    sureCiz();
     canli.textContent = ""; oneri.textContent = "";
     const son = sonP && sonP.satirlar[sonP.satirlar.length - 1];
     if (son && son.hiz != null) {
@@ -7330,12 +7360,9 @@ function prfHesapla(list, vBas, mola, simdi) {
     }
     const e = !onceki && window.prfEksik;
     if (e && e.length) {
-      const kalan = e.reduce((a, x) => a + x.f, 0), hiz = sonP && sonP.ort > 0 ? sonP.ort : 0;
-      const sure = n => { const d = Math.ceil(n / hiz); return "≈ " + d + " dk" + (d >= 60 ? " (" + Math.floor(d / 60) + " sa " + (d % 60) + " dk)" : ""); };
-      oneri.append(el("p", "", "Makinelerde toplam kalan: " + sayi(kalan, 2) + (hiz ? " · " + sure(kalan) : " · süre için önce sayı girin")));
       oneri.append(el("strong", "", "Sıradaki makineler (tamamlanmaya en yakın)"));
       const ul = el("ul");
-      e.slice().sort((a, b) => a.f - b.f).slice(0, 5).forEach(x => ul.append(el("li", "", x.k + ": " + sayi(x.f, 2) + " kaldı" + (hiz ? " · " + sure(x.f) : ""))));
+      e.slice().sort((a, b) => a.f - b.f).slice(0, 5).forEach(x => ul.append(el("li", "", x.k + ": " + sayi(x.f, 2) + " kaldı")));
       oneri.append(ul);
     }
     hatirlatCiz();
@@ -7541,12 +7568,12 @@ function prfHesapla(list, vBas, mola, simdi) {
     await esitle(uid, vBas);
     if (no !== istek) return;
     try {
-      const { data, error } = await sb.from("sayi_log").select("zaman,sutun,eski,yeni")
+      const { data, error } = await sb.from("sayi_log").select("zaman,sutun,eski,yeni,makine")
         .eq("user_id", uid).eq("tarih", tarih).order("zaman").limit(1000);
       if (error) throw error;
       if (no !== istek) return;
       list = (data || []).filter(l => l.sutun !== "makine")
-        .map(l => ({ t: new Date(l.zaman).getTime(), f: logFark(l) || 0 }))
+        .map(l => ({ t: new Date(l.zaman).getTime(), f: logFark(l) || 0, m: String(l.makine || "").trim() || "(adsız)" }))
         .filter(l => vbBul(l.t) === vBas);
       hata = false;
     } catch (e) { if (no !== istek) return; hata = !list.length; }
