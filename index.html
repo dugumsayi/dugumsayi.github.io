@@ -3290,7 +3290,7 @@ function renderShared() {
     if (!hamListe.length || !hamListe.some(r => COLS.some(k => r[k] != null && String(r[k]).trim() !== "") || r.atilan != null)) return;
     const wrap = el("div", "scroll"), tbl = el("table"), head = el("thead"), hr = el("tr");
     const tabletAcik = gorAyar.tabletOkunmayan === true, aTablo = tabletAcik && gorAyar.abATablo !== false, bTablo = tabletAcik && gorAyar.abBTablo !== false;   // tablet modu kapalıysa A/B sütunları kapalı
-    ["MAKİNE"].concat(aTablo ? ["A"] : [], bTablo ? ["B"] : [], ["TOPLAM"], tabletAcik ? ["OKUNAN", "OKUNMAYAN"] : []).forEach(h => hr.append(el("th", "", h)));
+    ["MAKİNE"].concat(aTablo ? ["A"] : [], bTablo ? ["B"] : [], ["SAYILAR"], tabletAcik ? ["OKUNAN", "OKUNMAYAN"] : []).forEach(h => hr.append(el("th", "", h)));
     head.append(hr); tbl.append(head);
     const body = el("tbody"); let total = 0;
     list.forEach(r => {
