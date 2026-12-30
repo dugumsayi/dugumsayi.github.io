@@ -7334,11 +7334,13 @@ function prfHesapla(list, vBas, mola, simdi) {
     sureKutu.textContent = "";
     if (hata) return;
     let once = prfBas(); const z = [];
-    list.filter(l => l.f > 0).sort((a, b) => a.t - b.t).forEach(l => {
+    list.filter(l => l.f).sort((a, b) => a.t - b.t).forEach(l => {
+      // Eksi giriş (düzeltme) süre eklemez, o makinenin son kalışındaki sayıdan düşülür
+      if (l.f < 0) { const x = [...z].reverse().find(y => y.m === l.m); if (x) x.adet += l.f; return; }
       const bas = sonMola && once < sonMola[1] && l.t > sonMola[1] ? sonMola[1] : once;
       const ara = sonMola ? Math.max(0, Math.min(l.t, sonMola[1]) - Math.max(bas, sonMola[0])) : 0;
       const ms = l.t - bas - ara, onceki2 = z[z.length - 1];
-      if (onceki2 && onceki2.m === l.m) { onceki2.bit = l.t; onceki2.ms += ms; } else z.push({ m: l.m, bas, bit: l.t, ms });
+      if (onceki2 && onceki2.m === l.m) { onceki2.bit = l.t; onceki2.ms += ms; onceki2.adet += l.f; } else z.push({ m: l.m, bas, bit: l.t, ms, adet: l.f });
       once = l.t;
     });
     if (!z.length) return;
@@ -7351,11 +7353,12 @@ function prfHesapla(list, vBas, mola, simdi) {
       t.append(th, g); return t;
     };
     const topla = a => a.reduce((x, y) => x + y, 0);
+    const adet = m => topla(z.filter(x => m == null || x.m === m).map(x => x.adet));
     sureKutu.append(
-      tablo(["Makine", "Kalışlar", "Toplam"], [...top].map(([m, a]) => [m, a.join(" + ") + " dk", topla(a) + " dk"])
-        .concat([["TOPLAM", "", topla([...top.values()].map(topla)) + " dk"]])),
+      tablo(["Makine", "Atılan düğüm", "Kalışlar", "Toplam süre"], [...top].map(([m, a]) => [m, sayi(adet(m), 2), a.join(" + ") + " dk", topla(a) + " dk"])
+        .concat([["TOPLAM", sayi(adet(), 2), "", topla([...top.values()].map(topla)) + " dk"]])),
       el("h4", "", "Sırasıyla"),
-      tablo(["Saat", "Makine", "Süre"], z.map(x => [saat(x.bas) + "–" + saat(x.bit), x.m, Math.round(x.ms / 60000) + " dk"])));
+      tablo(["Saat", "Makine", "Atılan düğüm", "Süre"], z.map(x => [saat(x.bas) + "–" + saat(x.bit), x.m, sayi(x.adet, 2), Math.round(x.ms / 60000) + " dk"])));
   }
   function ekCiz() {
     sureCiz();
