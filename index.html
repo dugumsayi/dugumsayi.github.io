@@ -7246,11 +7246,18 @@ window.kisiRekorGoster = async function (uid, ad) {
 <style>
 #prfKutu{margin:14px 0;padding:12px}
 #prfKutu .prf-sayac{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--blue)}
+#prfKutu .prf-hiz{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+#prfKutu .prf-hiz.yavas{background:#c62828}
+#prfKutu .prf-hiz.normal{background:#9a5b00}
+#prfKutu .prf-hiz.hizli{background:#1b7f3b}
+#prfKutu .prf-hiz.cok{background:#6d3fd4}
 #prfKutu .prf-molada td{font-weight:800;color:var(--blue)}
 #prfKutu .prf-mola{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 </style>
 <script>
 // ---------- VARDİYA PERFORMANSI: her sayı girişinden sonra hız ve tahmin ----------
+// Hız sınıfları (dakikada atılan): [alt sınır, ad, renk sınıfı] - sınırları buradan değiştirin
+const PRF_HIZ = [[1.7, "Çok hızlı", "cok"], [1.4, "Hızlı", "hizli"], [1, "Normal", "normal"], [0, "Yavaş", "yavas"]];
 function prfHesapla(list, vBas, mola, simdi) {
   const DK = 60000, vBit = vBas + 480 * DK;
   const calisma = (a, b) => Math.max(0, b - a - (mola ? Math.max(0, Math.min(b, mola[1]) - Math.max(a, mola[0])) : 0)) / DK;
@@ -7316,6 +7323,10 @@ function prfHesapla(list, vBas, mola, simdi) {
       if (molaGoster && s.bit > mola[0]) molaEkle();
       const r = el("tr");
       [saat(s.bas) + "–" + saat(s.bit) + " (" + sayi(s.dk, 0) + " dk)", sayi(s.atilan, 2), s.hiz == null ? "—" : sayi(s.hiz, 2), sayi(s.top, 2)].forEach(x => r.append(el("td", "", x)));
+      if (s.hiz != null) {
+        const d = PRF_HIZ.find(x => Math.round(s.hiz * 100) / 100 >= x[0]) || PRF_HIZ[3];
+        r.children[2].append(" ", el("span", "prf-hiz " + d[2], d[1]));
+      }
       g.append(r);
     });
     if (molaGoster) molaEkle();
