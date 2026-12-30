@@ -7273,7 +7273,7 @@ function prfHesapla(list, vBas, mola, simdi) {
   });
   const dk = calisma(vBas, once), ort = dk >= 1 ? onceTop / dk : 0;
   const tahmin = simdi < vBit && dk >= 20 && ort > 0 ? onceTop + ort * calisma(once, vBit) : null;
-  return { satirlar, toplam: onceTop, ort, tahmin, bitti: simdi >= vBit };
+  return { satirlar, son: once, dk, toplam: onceTop, ort, tahmin, bitti: simdi >= vBit };
 }
 (() => {
   const kutu = el("div", "panel"); kutu.id = "prfKutu"; $("gunPanel").before(kutu);   // #app dışında: vardiya kapanınca da görünür
@@ -7304,6 +7304,7 @@ function prfHesapla(list, vBas, mola, simdi) {
     let molaGoster = !!mola;
     if (!p.satirlar.length) { ozet.textContent = "Sayı ekledikçe performansınız burada görünecek."; if (!molaGoster) return; }
     else ozet.textContent = "Toplam " + sayi(p.toplam, 2) + " · dakikada ortalama " + sayi(p.ort, 2) +
+      " · son giriş " + saat(p.son) + " · " + Math.floor(Math.round(p.dk) / 60) + " sa " + (Math.round(p.dk) % 60) + " dk'da yazıldı (mola hariç)" +
       (p.bitti ? " · vardiya bitti" : p.tahmin != null ? " · vardiya sonu tahmini " + sayi(p.tahmin, 0) : "");
     const t = el("table"), h = el("thead"), tr = el("tr"), g = el("tbody");
     ["Saat aralığı", "Atılan", "Dakikada", "Toplam"].forEach(x => tr.append(el("th", "", x))); h.append(tr);
