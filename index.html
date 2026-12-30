@@ -7626,5 +7626,16 @@ function prfHesapla(list, vBas, mola, simdi) {
   planla();
 })();
 </script>
+<div id="surumNo" class="mut" style="text-align:center;font-size:12px;padding:12px"></div>
+<script>
+// Sürüm numarası dosyanın sunucuya son yüklenme zamanından üretilir (Istanbul saati); elle değiştirmek gerekmez
+(function () {
+  const t = new Date(document.lastModified);
+  // Sunucu tarih göndermezse tarayıcı "şu an"ı verir; yanlış sürüm göstermemek için boş bırakılır
+  if (isNaN(t) || Date.now() - t < 5000) return;
+  const [g, s] = t.toLocaleString("sv-SE", { timeZone: "Europe/Istanbul" }).split(" ");
+  document.getElementById("surumNo").textContent = "Sürüm " + g.replace(/-/g, ".") + "-" + s.slice(0, 5).replace(":", "");
+})();
+</script>
 </body>
 </html>
