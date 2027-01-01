@@ -3124,32 +3124,17 @@ function tonajPanelCiz(kap, R) {
     // Gereken tamamlanınca: atılan 384'lük turlara bölünür; içinde bulunulan turun kalanı gösterilir (ör. 981 → 2 tur tamam, 213 atıldı, kalan 171)
     const tur384 = x => Math.floor(Math.max(0, at(x)) / HEDEF_POZ);
     const bazKalan = x => { const f = fx(x); return f > 0 ? f : HEDEF_POZ - (Math.max(0, at(x)) - tur384(x) * HEDEF_POZ); };
-    // İyi makinenin kalanı aynı gruptaki diğer makinelere eşit paylaştırılır; onlar kendi kalanından FAZLA attıkça devir azalır
-    const iyiSet = iyiListe(), devirKayit = lsGet("iyiDevirV1", {}), pay = {}, devirToplam = {};
-    let devirDegisti = false;
+    // Grupta İyi makine varsa: onun SAYI'sı aynı gruptaki diğerlerine eşit devredilir; kalan = (SAYI + devir) - atılan
+    const iyiSet = iyiListe(), pay = {}, devirli = new Set();
     [...new Set(gruplu.map(x => x.grup))].forEach(g => {
       const L = gruplu.filter(x => x.grup === g), iyiler = L.filter(x => iyiSet.has(x.k)), diger = L.filter(x => !iyiSet.has(x.k));
-      let havuz = 0, sayilan = 0;
-      iyiler.forEach(x => {
-        const a = [x.k, atKip, kapsam, atKip === "tum" ? "" : secili, atKip === "vardiya" ? gv : ""].join("|");
-        let k = devirKayit[a];
-        if (!k) {
-          k = { miktar: bazKalan(x), hedef: {} };
-          diger.forEach(o => { k.hedef[o.k] = at(o) + bazKalan(o); });
-          if (gecmisMap) { devirKayit[a] = k; devirDegisti = true; }
-        }
-        const fazla = diger.reduce((p, o) => p + (o.k in k.hedef ? Math.max(0, at(o) - k.hedef[o.k]) : 0), 0);
-        const dusen = Math.min(k.miktar, Math.max(0, fazla - sayilan));
-        sayilan += dusen; havuz += k.miktar - dusen;
-      });
-      devirToplam[g] = havuz;
-      const tam = diger.length ? Math.floor(havuz / diger.length) : 0;
-      let artan = havuz - tam * diger.length;
-      diger.forEach(o => { const ek = Math.min(1, Math.max(0, artan)); artan -= ek; pay[o.k] = tam + ek; });
+      if (!iyiler.length || !diger.length) return;
+      devirli.add(g);
+      const devir = iyiler.reduce((p, x) => p + x.g, 0), tam = Math.floor(devir / diger.length);
+      diger.forEach((o, i) => { pay[o.k] = tam + (i < devir - tam * diger.length ? 1 : 0); });
     });
-    if (devirDegisti) lsSet("iyiDevirV1", devirKayit);
-    // Grupta başka makine kalmadıysa devir boşta kalmasın diye iyi makinede toplamda görünür
-    const kalanX = x => iyiSet.has(x.k) ? (gruplu.some(o => o.grup === x.grup && !iyiSet.has(o.k)) ? 0 : devirToplam[x.grup] / gruplu.filter(o => o.grup === x.grup).length) : bazKalan(x) + (pay[x.k] || 0);
+    const gerekli = x => x.g + (pay[x.k] || 0);
+    const kalanX = x => iyiSet.has(x.k) ? 0 : devirli.has(x.grup) ? Math.max(0, gerekli(x) - at(x)) : bazKalan(x);
     const gd = el("details", "tn-alt"); gd.open = true;
     const gNo = [...new Set(gruplu.map(x => x.grup))].sort((p, q) => p - q);
     gd.append(el("summary", "", "Elle seçilen gruplar (" + gNo.length + " grup · " + gruplu.length + " makine)"));
@@ -3250,8 +3235,8 @@ function tonajPanelCiz(kap, R) {
     const fark = f => f < 0 ? "+" + fmt(-f) : "—";   // yalnızca fazla atılan gösterilir
     gNo.forEach(g => {
       const L = gruplu.filter(x => x.grup === g);
-      const tg = L.reduce((p, x) => p + x.g, 0), ta = L.reduce((p, x) => p + at(x), 0), tf = Math.round((tg - ta) * 100) / 100;
-      const gKalan = L.reduce((p, x) => p + kalanX(x), 0);   // gruptaki eksik makinelerin kalan toplamı
+      const tg = L.reduce((p, x) => p + x.g, 0), ta = L.reduce((p, x) => p + at(x), 0), gKalan = L.reduce((p, x) => p + kalanX(x), 0);
+      const tf = devirli.has(g) ? (gKalan > 0 ? gKalan : Math.min(0, L.filter(x => !iyiSet.has(x.k)).reduce((p, x) => p + gerekli(x) - at(x), 0))) : Math.round((tg - ta) * 100) / 100;   // gruptaki eksik makinelerin kalan toplamı
       const hr = el("tr", "tn-grup-bas");
       hr.append(el("td", "", g + ". Grup · " + L.length + " makine"), el("td", "", fmt(tg)), el("td", "", fmt(ta)),
         el("td", tf < 0 ? "tn-tamam" : "tn-yok", fark(tf)), el("td", gKalan > 0 ? "tn-eksik" : "tn-tamam", kalanMetin(gKalan)), el("td", tf > 0 ? "tn-eksik" : "tn-tamam", tf > 0 ? "✗ eksik" : "✓ tamam"));
@@ -3271,8 +3256,12 @@ function tonajPanelCiz(kap, R) {
         if (kutu.checked) {
           r.children[4].textContent = "İYİ · sayı gerekmiyor (diğer makinelere devredildi)"; r.children[4].className = "tn-tamam";
           r.children[5].textContent = "✓ iyi"; r.children[5].className = "tn-tamam";
-        } else if (pay[x.k] > 0) {
-          r.children[4].textContent = tamTur + " kere fullendi · kalan " + fmt(bazKalan(x)) + " + " + fmt(pay[x.k]) + " devir = " + fmt(kalanX(x));
+        } else if (devirli.has(x.grup)) {
+          const k = kalanX(x), sinif = k > 0 ? "tn-eksik" : "tn-tamam";
+          r.children[1].textContent = fmt(x.g) + " + " + fmt(pay[x.k]) + " = " + fmt(gerekli(x));
+          r.children[3].textContent = fark(at(x) > gerekli(x) ? gerekli(x) - at(x) : 0); r.children[3].className = at(x) > gerekli(x) ? "tn-tamam" : "tn-yok";
+          r.children[4].textContent = k > 0 ? fmt(k) + " kaldı" : "✓ tamamlandı"; r.children[4].className = sinif;
+          r.children[5].textContent = k > 0 ? "✗ eksik" : "✓ tamam"; r.children[5].className = sinif;
         }
         gt.append(r);
         tikla(r.children[2], "m" + x.k, r, [x]); if (gecmisAcik.has("m" + x.k)) gt.append(zamanSatir([x]));
