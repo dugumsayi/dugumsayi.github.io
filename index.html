@@ -3309,7 +3309,28 @@ function tonajPanelCiz(kap, R) {
   det.append(el("p", "tn-not", "İyi: atılan ≥ gereken. Kötü: düğüm atılmış ama gerekenden az. Gereken = tonaj / 45. “BENİM”: sizin bu makineye attığınız düğüm. Yalnızca seçili tarih/vardiyadaki girişler sayılır; kapalı makineler hariç."));
   kap.append(det);
 }
+// İyi makinenin SAYI'sı aynı gruptaki diğer makinelere eşit devredilir; grubu yoksa girişlerinizdeki grupsuz makinelere
+function girisDevir() {
+  const pay = {}, iyi = iyiListe();
+  if (!tonajHazir()) return pay;
+  const uygun = k => tonajMap[k] && tonajMap[k].acik && tonajMap[k].ton != null;
+  const dagit = (uyeler, alicilar) => {
+    const toplam = uyeler.filter(k => iyi.has(k)).reduce((p, k) => p + tonajYuvarla(tonajMap[k].ton), 0);
+    if (!toplam || !alicilar.length) return;
+    const tam = Math.floor(toplam / alicilar.length);
+    alicilar.forEach((k, i) => { pay[k] = tam + (i < toplam - tam * alicilar.length ? 1 : 0); });
+  };
+  const sirala = L => L.sort((x, y) => Number(x.slice(1)) - Number(y.slice(1)));
+  const tum = sirala(Object.keys(tonajMap).filter(uygun));
+  [...new Set(tum.map(k => tonajMap[k].grup).filter(Boolean))].forEach(g => {
+    const L = tum.filter(k => tonajMap[k].grup === g); dagit(L, L.filter(k => !iyi.has(k)));
+  });
+  const benim = sirala([...new Set(myInputs.map(([a]) => tonajAnahtar(a.value)).filter(k => k && uygun(k) && !tonajMap[k].grup))]);
+  dagit(benim, benim.filter(k => !iyi.has(k)));
+  return pay;
+}
 function tonajRozetler(kt) {
+  const devirPay = girisDevir();
   myInputs.forEach(([iAd]) => {
     const td = iAd && iAd.parentNode; if (!td) return;
     const mk = tonajAnahtar(iAd.value);
@@ -3330,6 +3351,14 @@ function tonajRozetler(kt) {
     if (!b) { b = el("div", "tn-rozet"); td.append(b); }
     b.className = "tn-rozet " + d.sinif;
     b.textContent = d.gereken != null ? fmt(d.atilan) + " / " + fmt(d.gereken) + " · " + d.metin : d.metin;
+    b.style.color = "";
+    if (d.gereken != null && iyiListe().has(mk)) {
+      b.className = "tn-rozet tn-tamam"; b.style.color = "#22c55e"; b.textContent = "✓ İyi · sayı gerekmiyor";
+    } else if (d.gereken != null && devirPay[mk] > 0) {
+      const gerek = d.gereken + devirPay[mk], f = Math.round((gerek - d.atilan) * 100) / 100;
+      b.className = "tn-rozet " + (f > 0 ? "tn-eksik" : "tn-tamam"); if (f <= 0) b.style.color = "#22c55e";
+      b.textContent = fmt(d.atilan) + " / " + fmt(d.gereken) + " + " + fmt(devirPay[mk]) + " = " + fmt(gerek) + " · " + (f > 0 ? "Eksik " + fmt(f) : "✓ Tamam");
+    }
   });
 }
 
