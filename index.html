@@ -1671,6 +1671,18 @@ body:not(.tablet-okunmayan-acik) #mineTbl td.m{min-width:100px}
     <button id="abYetkiKaydet" type="button">A/B yetkilerini kaydet</button>
   </div>
   <hr>
+  <strong>“İyi” makine kutusu yetkileri</strong>
+  <p class="mut">Yönetici her zaman görür ve işaretler. Bu ayarlar diğer kullanıcılar içindir.</p>
+  <div class="row">
+    <label class="chk"><input id="iyiGirisGor" type="checkbox" checked> Benim girişlerimde İyi kutusu görünsün</label>
+    <label class="chk"><input id="iyiGirisIsaret" type="checkbox" checked> Kullanıcılar girişlerinden işaretleyebilsin</label>
+  </div>
+  <div class="row">
+    <label class="chk"><input id="iyiGrupGor" type="checkbox" checked> Grup tablosunda İyi kutusu görünsün</label>
+    <label class="chk"><input id="iyiGrupIsaret" type="checkbox" checked> Kullanıcılar grup tablosundan işaretleyebilsin</label>
+    <button id="iyiYetkiKaydet" type="button">İyi yetkilerini kaydet</button>
+  </div>
+  <hr>
   <strong>Tabloyu dondurma</strong>
   <p class="mut">Açıkken, kullanıcı “Resim olarak kaydet”e basınca o vardiyanın tablosu donar.</p>
   <div class="row">
@@ -3067,6 +3079,8 @@ function atilacakCiz(R) {
     c.type = "checkbox"; c.checked = true; c.setAttribute("aria-label", x.k + " iyi"); c.onchange = () => iyiDegistir(x.k, false); td.append(c);
     r.append(td, el("td", "", x.k), el("td", "", fmt(x.g)), el("td", "", fmt(x.a)), el("td", "tn-tamam", "gerekmiyor")); t.append(r);
   });
+  t.querySelectorAll("input[type=checkbox]").forEach(c => { c.disabled = !iyiYetki("iyiGrupIsaret"); });
+  if (!iyiYetki("iyiGrupGor")) t.querySelectorAll("tr").forEach(tr => { if (tr.firstChild) tr.firstChild.style.display = "none"; });
   const w = el("div", "tn-gkap"); w.append(t); kutu.append(w);
   return kutu;
 }
@@ -3252,7 +3266,8 @@ function tonajPanelCiz(kap, R) {
         const kutu = el("input"); kutu.type = "checkbox"; kutu.checked = iyiSet.has(x.k); kutu.style.cssText = "width:auto;height:auto;vertical-align:middle";
         kutu.setAttribute("aria-label", x.k + " iyi"); kutu.onchange = () => iyiDegistir(x.k, kutu.checked);
         const etiket = el("label"); etiket.style.cssText = "display:block;cursor:pointer;white-space:nowrap";
-        etiket.append(kutu, " İyi"); r.children[0].append(etiket);
+        etiket.append(kutu, " İyi"); kutu.disabled = !iyiYetki("iyiGrupIsaret");
+        if (iyiYetki("iyiGrupGor")) r.children[0].append(etiket);
         if (kutu.checked) {
           r.children[4].textContent = "İYİ · sayı gerekmiyor (diğer makinelere devredildi)"; r.children[4].className = "tn-tamam";
           r.children[5].textContent = "✓ iyi"; r.children[5].className = "tn-tamam";
@@ -3297,6 +3312,18 @@ function tonajPanelCiz(kap, R) {
 function tonajRozetler(kt) {
   myInputs.forEach(([iAd]) => {
     const td = iAd && iAd.parentNode; if (!td) return;
+    const mk = tonajAnahtar(iAd.value);
+    let iy = td.querySelector(".iyi-giris");
+    if (!mk || !iyiYetki("iyiGirisGor")) { if (iy) iy.remove(); }
+    else {
+      if (!iy) {
+        iy = el("label", "iyi-giris"); iy.style.cssText = "display:block;cursor:pointer;white-space:nowrap";
+        const c = el("input"); c.type = "checkbox"; c.style.cssText = "width:auto;height:auto;vertical-align:middle";
+        iy.append(c, " İyi"); td.append(iy);
+      }
+      const c = iy.firstChild; c.checked = iyiListe().has(mk); c.disabled = !iyiYetki("iyiGirisIsaret");
+      c.onchange = () => iyiDegistir(mk, c.checked);
+    }
     let b = td.querySelector(".tn-rozet");
     const d = tonajHazir() ? tonajDurum(iAd.value, kt) : { metin: "" };
     if (!d.metin) { if (b) b.remove(); return; }
@@ -4209,7 +4236,7 @@ const GOR = [
 let gorAyar = { misafir: {}, uye: {}, kapali: {}, neon: {}, sira: [], hedefGizli: {}, son30Renk: "", tabloRenk: "", tabloIzin: false, tabloDondur: true, erkenDk: 0, kapanDk: 0, otoGecis: true, olcumDk: 5, dinlenDk: 30, navDizilim: "satir", abAGiris: true, abBGiris: true, abATablo: true, abBTablo: true, abALog: true, abBLog: true, tabletOkunmayan: false };
 const olcumGecerli = (x, d) => (Number.isInteger(x) && x >= 1 && x <= 120) ? x : d;
 const vDkGecerli = (x, d) => (Number.isInteger(x) && x >= 0 && x <= 120) ? x : d;
-const gorNorm = d => (d && (d.misafir || d.uye)) ? { misafir: d.misafir || {}, uye: d.uye || {}, kapali: (d.kapali && typeof d.kapali === "object") ? d.kapali : {}, neon: (d.neon && typeof d.neon === "object") ? d.neon : {}, sira: Array.isArray(d.sira) ? d.sira : [], hedefGizli: (d.hedefGizli && typeof d.hedefGizli === "object") ? d.hedefGizli : {}, son30Renk: /^#[0-9a-fA-F]{6}$/.test(d.son30Renk || "") ? d.son30Renk : "", tabloRenk: /^#[0-9a-fA-F]{6}$/.test(d.tabloRenk || "") ? d.tabloRenk : "", tabloIzin: d.tabloIzin === true, tabloDondur: d.tabloDondur !== false, erkenDk: vDkGecerli(d.erkenDk, 0), kapanDk: vDkGecerli(d.kapanDk, 0), otoGecis: d.otoGecis !== false, olcumDk: olcumGecerli(d.olcumDk, 5), dinlenDk: olcumGecerli(d.dinlenDk, 30), navDizilim: d.navDizilim === "alt" ? "alt" : "satir", abAGiris: d.abAGiris !== false, abBGiris: d.abBGiris !== false, abATablo: d.abATablo !== false, abBTablo: d.abBTablo !== false, abALog: d.abALog !== false, abBLog: d.abBLog !== false, tabletOkunmayan: d.tabletOkunmayan === true } : { misafir: {}, uye: d || {}, kapali: {}, hedefGizli: {}, son30Renk: "", tabloRenk: "", tabloIzin: false, tabloDondur: true, erkenDk: 0, kapanDk: 0, otoGecis: true, olcumDk: 5, dinlenDk: 30, navDizilim: "satir", abAGiris: true, abBGiris: true, abATablo: true, abBTablo: true, abALog: true, abBLog: true, tabletOkunmayan: false };
+const gorNorm = d => (d && (d.misafir || d.uye)) ? { iyiGirisGor: d.iyiGirisGor !== false, iyiGirisIsaret: d.iyiGirisIsaret !== false, iyiGrupGor: d.iyiGrupGor !== false, iyiGrupIsaret: d.iyiGrupIsaret !== false, misafir: d.misafir || {}, uye: d.uye || {}, kapali: (d.kapali && typeof d.kapali === "object") ? d.kapali : {}, neon: (d.neon && typeof d.neon === "object") ? d.neon : {}, sira: Array.isArray(d.sira) ? d.sira : [], hedefGizli: (d.hedefGizli && typeof d.hedefGizli === "object") ? d.hedefGizli : {}, son30Renk: /^#[0-9a-fA-F]{6}$/.test(d.son30Renk || "") ? d.son30Renk : "", tabloRenk: /^#[0-9a-fA-F]{6}$/.test(d.tabloRenk || "") ? d.tabloRenk : "", tabloIzin: d.tabloIzin === true, tabloDondur: d.tabloDondur !== false, erkenDk: vDkGecerli(d.erkenDk, 0), kapanDk: vDkGecerli(d.kapanDk, 0), otoGecis: d.otoGecis !== false, olcumDk: olcumGecerli(d.olcumDk, 5), dinlenDk: olcumGecerli(d.dinlenDk, 30), navDizilim: d.navDizilim === "alt" ? "alt" : "satir", abAGiris: d.abAGiris !== false, abBGiris: d.abBGiris !== false, abATablo: d.abATablo !== false, abBTablo: d.abBTablo !== false, abALog: d.abALog !== false, abBLog: d.abBLog !== false, tabletOkunmayan: d.tabletOkunmayan === true } : { misafir: {}, uye: d || {}, kapali: {}, hedefGizli: {}, son30Renk: "", tabloRenk: "", tabloIzin: false, tabloDondur: true, erkenDk: 0, kapanDk: 0, otoGecis: true, olcumDk: 5, dinlenDk: 30, navDizilim: "satir", abAGiris: true, abBGiris: true, abATablo: true, abBTablo: true, abALog: true, abBLog: true, tabletOkunmayan: false };
 // ---- Tablo rengi: yönetici herkes için renk belirler; izin verirse kullanıcı kendi cihazında kendi rengini seçer ----
 const TR_KEY = "dugum-tablo-renk-v1";
 const trGecerli = c => /^#[0-9a-fA-F]{6}$/.test(c || "");
@@ -4473,7 +4500,20 @@ async function gorYukle() {
   gorUygula();
   if (isAdmin() && !$("gList").children.length) gorCiz();   // yönetici düzenlerken yeniden çizilmez
 }
+const IYI_YETKILER = ["iyiGirisGor", "iyiGirisIsaret", "iyiGrupGor", "iyiGrupIsaret"];
+const iyiYetki = k => isAdmin() || gorAyar[k] !== false;
+async function iyiYetkiUygula() {
+  if (!isAdmin()) { msg("Bu ayar için yönetici olmalısınız."); return; }
+  const a = Object.assign({}, gorAyar);
+  IYI_YETKILER.forEach(k => { a[k] = $(k).checked; });
+  const { error } = await sb.rpc("admin_gorunurluk_kaydet", { ayar: a });
+  if (error) { msg("İyi yetkileri kaydedilemedi: " + error.message); return; }
+  gorAyar = gorNorm(a); lsSet(GOR_KEY, a); gorUygula(); renderShared();
+  try { if (gorKanal) gorKanal.send({type:"broadcast",event:"guncelle",payload:{t:Date.now()}}); } catch(e) {}
+  msg("İyi kutusu yetkileri kaydedildi.");
+}
 function abYetkiFormDoldur() {
+  IYI_YETKILER.forEach(k => { const x = $(k); if (x && document.activeElement !== x) x.checked = gorAyar[k] !== false; });
   const a = gorAyar || {};
   [["abAGiris","abAGiris"],["abBGiris","abBGiris"],["abATablo","abATablo"],["abBTablo","abBTablo"],["abALog","abALog"],["abBLog","abBLog"]].forEach(([id,k]) => { const x=$(id); if(x && document.activeElement!==x) x.checked = a[k] !== false; });
 }
@@ -4489,6 +4529,7 @@ async function abYetkiUygula() {
   try { if (gorKanal) gorKanal.send({type:"broadcast",event:"guncelle",payload:{t:Date.now()}}); } catch(e) {}
   msg("A/B giriş ve görünürlük yetkileri tüm kullanıcılara kaydedildi.");
 }
+$("iyiYetkiKaydet").onclick = iyiYetkiUygula;
 $("abYetkiKaydet").onclick = () => { if(!isAdmin()){msg("Bu ayar için yönetici olmalısınız.");return;} abYetkiUygula(); };
 
 $("gKaydet").onclick = async () => {
