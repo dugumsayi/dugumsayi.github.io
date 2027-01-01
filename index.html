@@ -1672,7 +1672,7 @@ body:not(.tablet-okunmayan-acik) #mineTbl td.m{min-width:100px}
   </div>
   <hr>
   <strong>“İyi” makine kutusu yetkileri</strong>
-  <p class="mut">Yönetici her zaman görür ve işaretler. Bu ayarlar diğer kullanıcılar içindir.</p>
+  <p class="mut">Kutuyu değiştirdiğiniz anda kaydedilir. Ayarlar yönetici dahil herkese uygulanır.</p>
   <div class="row">
     <label class="chk"><input id="iyiGirisGor" type="checkbox" checked> Benim girişlerimde İyi kutusu görünsün</label>
     <label class="chk"><input id="iyiGirisIsaret" type="checkbox" checked> Kullanıcılar girişlerinden işaretleyebilsin</label>
@@ -3709,7 +3709,7 @@ $("hedefKaydet").onclick = async () => {
   HEDEFLER = [birinci, ikinci];
   // Hangi hedefin herkese görüneceği: görünürlük ayarının içinde saklanır (yeni SQL gerekmez)
   const hg = {}; if (!$("hedefGor1").checked) hg[0] = true; if (!$("hedefGor2").checked) hg[1] = true;
-  const yeniAyar = Object.assign({}, gorAyar, { hedefGizli: hg, son30Renk: ($("son30Renk").dataset.varsayilan === "1") ? "" : $("son30Renk").value });
+  const yeniAyar = Object.assign({}, gorAyar, { hedefGizli: Object.assign(Object.fromEntries(IYI_YETKILER.filter(k => !iyiYetki(k)).map(k => [k, true])), hg), son30Renk: ($("son30Renk").dataset.varsayilan === "1") ? "" : $("son30Renk").value });
   const gr = await sb.rpc("admin_gorunurluk_kaydet", { ayar: yeniAyar });
   if (gr.error) { hedefleriGoster(); msg("Hedef sayıları kaydedildi ama gizleme ayarı kaydedilemedi: " + gr.error.message); return; }
   gorAyar = gorNorm(yeniAyar); lsSet(GOR_KEY, yeniAyar);
@@ -4527,22 +4527,32 @@ async function gorYukle() {
     else if (error) { const c = lsGet(GOR_KEY, null); if (c) gorAyar = gorNorm(c); }
   } catch (e) {}
   gorUygula();
+  try { renderShared(); } catch (e) {}
   if (isAdmin() && !$("gList").children.length) gorCiz();   // yönetici düzenlerken yeniden çizilmez
 }
 const IYI_YETKILER = ["iyiGirisGor", "iyiGirisIsaret", "iyiGrupGor", "iyiGrupIsaret"];
-const iyiYetki = k => isAdmin() || gorAyar[k] !== false;
+// Sunucu yeni alanları atabildiği için kapalı yetkiler mevcut hedefGizli alanında saklanır. Yönetici dahil herkese uygulanır.
+const iyiYetki = k => !(gorAyar.hedefGizli && gorAyar.hedefGizli[k]);
 async function iyiYetkiUygula() {
   if (!isAdmin()) { msg("Bu ayar için yönetici olmalısınız."); return; }
-  const a = Object.assign({}, gorAyar);
-  IYI_YETKILER.forEach(k => { a[k] = $(k).checked; });
+  const hg = Object.assign({}, gorAyar.hedefGizli);
+  IYI_YETKILER.forEach(k => { if ($(k).checked) delete hg[k]; else hg[k] = true; });
+  const a = Object.assign({}, gorAyar, { hedefGizli: hg });
+  gorAyar = a; renderShared();   // hemen uygula
   const { error } = await sb.rpc("admin_gorunurluk_kaydet", { ayar: a });
-  if (error) { msg("İyi yetkileri kaydedilemedi: " + error.message); return; }
+  if (error) { msg("İyi yetkileri kaydedilemedi: " + error.message); await gorYukle(); renderShared(); return; }
+  const dog = await sb.from("site_ayar").select("deger").eq("anahtar", "gorunurluk").maybeSingle();
+  const kayitli = (dog.data && dog.data.deger && dog.data.deger.hedefGizli) || {};
+  if (dog.error || IYI_YETKILER.some(k => !!kayitli[k] !== !!hg[k])) {
+    const h = "İyi yetkileri sunucuda saklanamadı. admin_gorunurluk_kaydet fonksiyonu bu alanı atıyor olabilir.";
+    msg(h); alert(h); return;
+  }
   gorAyar = gorNorm(a); lsSet(GOR_KEY, a); gorUygula(); renderShared();
   try { if (gorKanal) gorKanal.send({type:"broadcast",event:"guncelle",payload:{t:Date.now()}}); } catch(e) {}
   msg("İyi kutusu yetkileri kaydedildi.");
 }
 function abYetkiFormDoldur() {
-  IYI_YETKILER.forEach(k => { const x = $(k); if (x && document.activeElement !== x) x.checked = gorAyar[k] !== false; });
+  IYI_YETKILER.forEach(k => { const x = $(k); if (x && document.activeElement !== x) x.checked = iyiYetki(k); });
   const a = gorAyar || {};
   [["abAGiris","abAGiris"],["abBGiris","abBGiris"],["abATablo","abATablo"],["abBTablo","abBTablo"],["abALog","abALog"],["abBLog","abBLog"]].forEach(([id,k]) => { const x=$(id); if(x && document.activeElement!==x) x.checked = a[k] !== false; });
 }
@@ -4559,6 +4569,7 @@ async function abYetkiUygula() {
   msg("A/B giriş ve görünürlük yetkileri tüm kullanıcılara kaydedildi.");
 }
 $("iyiYetkiKaydet").onclick = iyiYetkiUygula;
+IYI_YETKILER.forEach(k => { $(k).onchange = iyiYetkiUygula; });
 $("abYetkiKaydet").onclick = () => { if(!isAdmin()){msg("Bu ayar için yönetici olmalısınız.");return;} abYetkiUygula(); };
 
 $("gKaydet").onclick = async () => {
