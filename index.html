@@ -3043,6 +3043,33 @@ async function gunKullaniciTablosu(kap, tarih, vno, anahtarlar) {
     const w = el("div", "tn-gkap"); w.append(t); kap.append(w);
   } catch (e) { kap.textContent = "Kullanıcı tablosu yüklenemedi."; }
 }
+// "İyi" işaretlenen makineler: sayı gerekmez, hesaba katılmaz (bu cihazda saklanır)
+const iyiListe = () => new Set(lsGet("iyiMakineV1", []));
+const iyiDegistir = (k, iyi) => { const s = iyiListe(); if (iyi) s.add(k); else s.delete(k); lsSet("iyiMakineV1", [...s]); const b = lsGet("iyiDevirV1", {}); Object.keys(b).forEach(a => { if (a.split("|")[0] === k) delete b[a]; }); lsSet("iyiDevirV1", b); renderShared(); };
+function atilacakCiz(R) {
+  const iyi = iyiListe(), gerek = R.eksik.filter(x => !iyi.has(x.k));
+  const toplam = Math.round((gerek.length ? R.eksik : gerek).reduce((p, x) => p + x.f, 0) * 100) / 100;
+  const devir = toplam - gerek.reduce((p, x) => p + x.f, 0), tamPay = gerek.length ? Math.floor(devir / gerek.length) : 0;
+  const ekPay = k => { const i = gerek.findIndex(y => y.k === k); return tamPay + Math.min(1, Math.max(0, devir - tamPay * gerek.length - i)); };
+  const kutu = el("div");
+  kutu.append(el("p", "tn-say", "Atılacak toplam: " + fmt(toplam) + " sayı · " + gerek.length + " makine · yaklaşık " + Math.ceil(toplam / VARDIYA_HEDEF) + " vardiya   |   İyi işaretli (sayı gerekmez): " + R.eksik.filter(x => iyi.has(x.k)).length));
+  const t = el("table", "tn-gt"), h = el("tr");
+  ["İYİ", "MAKİNE", "GEREKEN", "ATILAN", "ATILACAK"].forEach(x => h.append(el("th", "", x))); t.append(h);
+  R.eksik.forEach(x => {
+    const tamam = iyi.has(x.k), r = el("tr", tamam ? "tn-satir-iyi" : ""), c = el("input"), td = el("td");
+    c.type = "checkbox"; c.checked = tamam; c.setAttribute("aria-label", x.k + " iyi"); c.onchange = () => iyiDegistir(x.k, c.checked); td.append(c);
+    r.append(td, el("td", "", x.k), el("td", "", fmt(x.g)), el("td", "", fmt(x.a)), el("td", tamam ? "tn-tamam" : "tn-eksik", tamam ? "gerekmiyor" : fmt(Math.round((x.f + ekPay(x.k)) * 100) / 100)));
+    t.append(r);
+  });
+  // Eksik olmayan ama işaretli kalan makineler: işareti kaldırılabilsin
+  R.liste.filter(x => x.f <= 0 && iyi.has(x.k)).forEach(x => {
+    const r = el("tr", "tn-satir-iyi"), c = el("input"), td = el("td");
+    c.type = "checkbox"; c.checked = true; c.setAttribute("aria-label", x.k + " iyi"); c.onchange = () => iyiDegistir(x.k, false); td.append(c);
+    r.append(td, el("td", "", x.k), el("td", "", fmt(x.g)), el("td", "", fmt(x.a)), el("td", "tn-tamam", "gerekmiyor")); t.append(r);
+  });
+  const w = el("div", "tn-gkap"); w.append(t); kutu.append(w);
+  return kutu;
+}
 function tonajPanelCiz(kap, R) {
   // Benim şimdiye kadar attığım düğümler (makine bazında)
   const ben = {};
@@ -3053,6 +3080,7 @@ function tonajPanelCiz(kap, R) {
   det.ontoggle = () => { tonajAcik = det.open; };
   det.append(el("summary", "", R.eksik.length ? "⚠ Eksik düğüm olan makine: " + R.eksik.length : "✓ Tüm açık makinelerde düğüm tamam"));
   det.append(el("p", "tn-say", "Düğüm atılan makineler → ✓ İyi: " + iyi.length + " · ✗ Kötü (eksik): " + kotu.length + "   |   Henüz düğüm atılmayan: " + atilmamis.length));
+  if (R.eksik.length || iyiListe().size) det.append(atilacakCiz(R));
   // Makine Listesi'nde ELLE seçilen gruplar: ATILAN = benim bugüne kadar (tüm tarih ve vardiyalarda) yazdığım tüm sayılar
   const gruplu = R.liste.filter(x => x.grup);
   if (gruplu.length) {
@@ -3095,7 +3123,33 @@ function tonajPanelCiz(kap, R) {
     // Gereken tamamlanınca (fark ≤ 0) kalan, HEDEF_POZ (384) hedefine göre yeniden hesaplanır
     // Gereken tamamlanınca: atılan 384'lük turlara bölünür; içinde bulunulan turun kalanı gösterilir (ör. 981 → 2 tur tamam, 213 atıldı, kalan 171)
     const tur384 = x => Math.floor(Math.max(0, at(x)) / HEDEF_POZ);
-    const kalanX = x => { const f = fx(x); return f > 0 ? f : HEDEF_POZ - (Math.max(0, at(x)) - tur384(x) * HEDEF_POZ); };
+    const bazKalan = x => { const f = fx(x); return f > 0 ? f : HEDEF_POZ - (Math.max(0, at(x)) - tur384(x) * HEDEF_POZ); };
+    // İyi makinenin kalanı aynı gruptaki diğer makinelere eşit paylaştırılır; onlar kendi kalanından FAZLA attıkça devir azalır
+    const iyiSet = iyiListe(), devirKayit = lsGet("iyiDevirV1", {}), pay = {}, devirToplam = {};
+    let devirDegisti = false;
+    [...new Set(gruplu.map(x => x.grup))].forEach(g => {
+      const L = gruplu.filter(x => x.grup === g), iyiler = L.filter(x => iyiSet.has(x.k)), diger = L.filter(x => !iyiSet.has(x.k));
+      let havuz = 0, sayilan = 0;
+      iyiler.forEach(x => {
+        const a = [x.k, atKip, kapsam, atKip === "tum" ? "" : secili, atKip === "vardiya" ? gv : ""].join("|");
+        let k = devirKayit[a];
+        if (!k) {
+          k = { miktar: bazKalan(x), hedef: {} };
+          diger.forEach(o => { k.hedef[o.k] = at(o) + bazKalan(o); });
+          if (gecmisMap) { devirKayit[a] = k; devirDegisti = true; }
+        }
+        const fazla = diger.reduce((p, o) => p + (o.k in k.hedef ? Math.max(0, at(o) - k.hedef[o.k]) : 0), 0);
+        const dusen = Math.min(k.miktar, Math.max(0, fazla - sayilan));
+        sayilan += dusen; havuz += k.miktar - dusen;
+      });
+      devirToplam[g] = havuz;
+      const tam = diger.length ? Math.floor(havuz / diger.length) : 0;
+      let artan = havuz - tam * diger.length;
+      diger.forEach(o => { const ek = Math.min(1, Math.max(0, artan)); artan -= ek; pay[o.k] = tam + ek; });
+    });
+    if (devirDegisti) lsSet("iyiDevirV1", devirKayit);
+    // Grupta başka makine kalmadıysa devir boşta kalmasın diye iyi makinede toplamda görünür
+    const kalanX = x => iyiSet.has(x.k) ? (gruplu.some(o => o.grup === x.grup && !iyiSet.has(o.k)) ? 0 : devirToplam[x.grup] / gruplu.filter(o => o.grup === x.grup).length) : bazKalan(x) + (pay[x.k] || 0);
     const gd = el("details", "tn-alt"); gd.open = true;
     const gNo = [...new Set(gruplu.map(x => x.grup))].sort((p, q) => p - q);
     gd.append(el("summary", "", "Elle seçilen gruplar (" + gNo.length + " grup · " + gruplu.length + " makine)"));
@@ -3210,6 +3264,16 @@ function tonajPanelCiz(kap, R) {
         const turYazi = tamTur + " kere fullendi" + (turKalan < HEDEF_POZ ? " · sonraki fullenmeye " + fmt(turKalan) + " kaldı" : "");
         r.append(el("td", "", x.k), el("td", "", fmt(x.g)), el("td", "", fmt(at(x))),
           el("td", f < 0 ? "tn-tamam" : "tn-yok", fark(f)), el("td", tamTur > 0 ? "tn-tamam" : (turKalan < HEDEF_POZ ? "tn-eksik" : "tn-yok"), turYazi), el("td", f > 0 ? "tn-eksik" : (at(x) <= 0 ? "tn-yok" : "tn-tamam"), durum));
+        const kutu = el("input"); kutu.type = "checkbox"; kutu.checked = iyiSet.has(x.k); kutu.style.cssText = "width:auto;height:auto;vertical-align:middle";
+        kutu.setAttribute("aria-label", x.k + " iyi"); kutu.onchange = () => iyiDegistir(x.k, kutu.checked);
+        const etiket = el("label"); etiket.style.cssText = "display:block;cursor:pointer;white-space:nowrap";
+        etiket.append(kutu, " İyi"); r.children[0].append(etiket);
+        if (kutu.checked) {
+          r.children[4].textContent = "İYİ · sayı gerekmiyor (diğer makinelere devredildi)"; r.children[4].className = "tn-tamam";
+          r.children[5].textContent = "✓ iyi"; r.children[5].className = "tn-tamam";
+        } else if (pay[x.k] > 0) {
+          r.children[4].textContent = tamTur + " kere fullendi · kalan " + fmt(bazKalan(x)) + " + " + fmt(pay[x.k]) + " devir = " + fmt(kalanX(x));
+        }
         gt.append(r);
         tikla(r.children[2], "m" + x.k, r, [x]); if (gecmisAcik.has("m" + x.k)) gt.append(zamanSatir([x]));
       });
